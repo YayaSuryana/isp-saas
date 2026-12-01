@@ -1,0 +1,26 @@
+# Keputusan Arsitektur
+
+Ringkasan keputusan proyek Sistem Manajemen ISP Terpadu. Ruang lingkup ada di `docs/scope.md`.
+
+| Keputusan | Pilihan | Alasan | Status |
+|-----------|---------|--------|--------|
+| Multi-tenancy | Satu database, kolom `tenant_id` di semua tabel (termasuk tabel RADIUS), global scope ORM dan middleware. Row-Level Security PostgreSQL opsional sebagai lapisan tambahan. Kolom `database` dihapus dari tabel `tenants`. | ADR 002 di Laporan P12 dan KAK | Final |
+| Pola arsitektur | Modular monolith: satu codebase dan satu deployable, 9 modul berbatas jelas, shared kernel, Queue Worker terpisah | ADR 001: transaksi atomik tanpa saga, cocok untuk tim kecil dan pagu Rp252 juta | Final |
+| Framework | Laravel (Eloquent) | KAK menyebut `lockForUpdate()`; Laravel sudah terpasang | Final |
+| Frontend | Blade + Bootstrap 4.x, kelas khusus berawalan `isp-` | Tidak bentrok dengan style yang sudah ada; satu berkas tema | Terbuka (lihat P1) |
+| Warna tema | Warna info Bootstrap 4, atau indigo `#4338CA` dari design system | Screenshot memakai indigo; berkas tema cukup satu variabel | Terbuka (lihat P2) |
+| Username layanan | Unik secara global, atau memakai realm (`user@isp-a`) | FreeRADIUS standar mencari username tanpa `tenant_id`, sehingga username kembar antar-ISP bisa tertukar | Terbuka (lihat P3) |
+| Integrasi eksternal | Interface + FakeDriver untuk MikroTik, GenieACS, WhatsApp, payment gateway | Claude bisa membangun dan menguji tanpa perangkat asli | Final |
+| Database lokal (Mac RAM 8 GB) | PostgreSQL + PostGIS dan Redis native lewat Homebrew; Docker mulai S1.4 | Hemat RAM. Image resmi `postgis/postgis` dilaporkan masih amd64-only; `imresamu/postgis` menyediakan arm64 tetapi berstatus eksperimental | Final |
+| GenieACS | Baru dipasang di Termin 3; sebelum itu FakeDriver | GenieACS membutuhkan MongoDB selain Node.js; MongoDB tidak ada di stack KAK dan menambah beban RAM | Final |
+| Portal Pelanggan dan App Teknisi | Fase 2 / Change Request | Tidak ada di 9 modul KAK | Final |
+
+## Pertanyaan Terbuka
+
+**P1. Versi Bootstrap.** Keputusan Frontend menulis "periksa versi yang terpasang". Hasil pemeriksaan: Bootstrap belum terpasang. `package.json` berisi Tailwind CSS 4 (`tailwindcss`, `@tailwindcss/vite`) dari skeleton Laravel 13. Pilihannya:
+- pasang Bootstrap 4.x dan buang Tailwind dari `package.json` dan `vite.config.js`; atau
+- tinjau ulang pilihan Bootstrap 4.
+
+**P2. Warna tema.** Pakai warna info Bootstrap 4 atau indigo `#4338CA`? Jawaban ini mengisi satu variabel di berkas tema.
+
+**P3. Username layanan.** Pakai username unik secara global, atau format realm (`user@isp-a`)? Jawaban ini menentukan constraint unik di tabel pelanggan dan tabel RADIUS (`radcheck`, `radreply`), serta konfigurasi FreeRADIUS. Harus dijawab sebelum skema Modul 3 dibuat.
