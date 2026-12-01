@@ -2,6 +2,7 @@
 
 namespace App\Modules\Core\Models;
 
+use App\Shared\Tenancy\BelongsToBranch;
 use App\Shared\Tenancy\BelongsToTenant;
 use Database\Factories\Core\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable(['tenant_id', 'branch_id', 'area_id', 'name', 'email', 'phone', 'avatar', 'address', 'status', 'is_active', 'email_verified_at', 'password', 'last_login_at', 'last_login_ip'])]
 #[Hidden(['password', 'remember_token'])]
@@ -19,7 +21,7 @@ use Illuminate\Notifications\Notifiable;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use BelongsToTenant, HasFactory, Notifiable;
+    use BelongsToBranch, BelongsToTenant, HasFactory, HasRoles, Notifiable;
 
     /**
      * Get the attributes that should be cast.

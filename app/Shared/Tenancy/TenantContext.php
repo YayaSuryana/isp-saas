@@ -2,7 +2,10 @@
 
 namespace App\Shared\Tenancy;
 
+use App\Shared\Tenancy\Exceptions\TenantBypassDeniedException;
 use Closure;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
 
 /**
@@ -14,6 +17,13 @@ use InvalidArgumentException;
  */
 class TenantContext
 {
+    /**
+     * Gate ability checked before a logged-in user may bypass the tenant
+     * scope. Defined by the Core module (only Superadmin, decision T-C).
+     * Calls without a user (console, queue, webhooks) are not checked.
+     */
+    public const BYPASS_ABILITY = 'tenant.bypass';
+
     private ?int $tenantId = null;
 
     private int $bypassDepth = 0;
@@ -79,6 +89,10 @@ class TenantContext
     {
         if (trim($reason) === '') {
             throw new InvalidArgumentException('withoutTenantScope membutuhkan alasan.');
+        }
+
+        if (Auth::hasUser() && Gate::denies(self::BYPASS_ABILITY)) {
+            throw TenantBypassDeniedException::forCurrentUser();
         }
 
         $this->recorder->record($reason, $this->tenantId);

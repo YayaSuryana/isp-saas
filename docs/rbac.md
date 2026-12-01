@@ -1,6 +1,6 @@
 # Matriks RBAC
 
-Status: **Disetujui (2026-12-01).** Belum ada kode.
+Status: **Disetujui (2026-12-01).** Diterapkan di S2.3: `App\Modules\Core\Rbac\RoleMatrix`, diuji terhadap dokumen ini oleh `tests/Feature/Rbac/RolePermissionMatrixTest.php`.
 
 Sumber: `docs/_sumber/arsitektur.md` (Tabel 4a aktor/aksi, Tabel 4b alur kerja, Tabel 4 komponen), `docs/_sumber/kak.md` (Bab II 2.2), `docs/scope.md`, screenshot `docs/ui/admin-*.png`. Layar `customer-*` dan `teknisi-*` termasuk Fase 2 (`docs/scope.md` bagian 5), jadi tidak dipakai sebagai dasar.
 

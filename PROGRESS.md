@@ -4,7 +4,7 @@ Diperbarui: 2026-12-01
 
 ## Status Saat Ini
 
-**Fase: S2 selesai. Isolasi tenant otomatis berlaku di semua modul.**
+**Fase: S2.3 selesai. Login sesi, RBAC dinamis (spatie teams), dan cakupan cabang per pengguna berlaku.**
 
 - Kerangka Laravel 13.44.1 dengan Laravel Boost sudah di-commit (`f896527`). Isinya masih bawaan: migrasi `users`, `cache`, `jobs` dan `ExampleTest`. Belum ada modul, migrasi proyek, atau tes proyek.
 - S1.1 dikerjakan di branch `sesi/s1-1-lingkungan-lokal`: `.env`/`.env.example` ke pgsql `isp_saas`, cache dan antrean ke Redis, tes memakai `isp_saas_test`, migration ekstensi PostGIS, endpoint `GET /health`.
@@ -12,7 +12,8 @@ Diperbarui: 2026-12-01
 - S1.3 dikerjakan di branch `sesi/s1-3-skema-database`: satu migration per tabel di `app/Modules/<Modul>/Database/Migrations` (urut FK lewat timestamp), 45 model di `app/Modules/<Modul>/Models`, factory di `database/factories/<Modul>/` (dihubungkan dengan `#[UseFactory]`), 9 tes di `tests/Feature/Schema/`. Migration bawaan Laravel dipecah per tabel ke modul Core; `App\Models\User` pindah ke `App\Modules\Core\Models\User`.
 - S1.4 dikerjakan di branch `sesi/s1-4-docker-compose`: `docker-compose.yml` (nginx, app php-fpm 8.4, postgres 18 + PostGIS 3 buatan sendiri, redis; worker dan scheduler di profile `queue`), `docker/` (Dockerfile app dan postgres, skrip init database, konfigurasi Nginx HTTP/HTTPS), `.env.docker.example`, `Makefile`, README Mulai cepat, perintah di `CLAUDE.md` lewat `docker compose exec app`.
 - S2 dikerjakan di branch `sesi/s2-isolasi-tenant`: `app/Shared/Tenancy` (`TenantContext`, `TenantScope`, trait `BelongsToTenant`, middleware `SetTenantContext`, `TenantAwareUserProvider`, recorder bypass), `TenancyServiceProvider`, trait di 44 model (semua kecuali `Tenant`), recorder `audit_logs` di `Core\Services`, tes `tests/Feature/Tenancy/` dan aturan arsitektur bypass scope.
-- Sesi berikutnya: lihat Rencana Sesi (Termin 1 berikutnya belum dirinci di tabel ini).
+- S2.3 dikerjakan di branch `sesi/s2-3-rbac`: `spatie/laravel-permission` 7.4.2 (teams, `tenant_id`, team id dari `TenantTeamResolver` = tenant aktif), model `Role`/`Permission` di Core, `RoleMatrix` + `SystemRole`, `RbacProvisioner` dan `RbacSeeder`, alias middleware `permission:`/`role:`, Gate `tenant.bypass`, login/logout sesi (`POST /login`, `POST /logout`) dengan `last_login_at`/`last_login_ip`, `BelongsToBranch` di 7 model ber-`branch_id`, `Routes/web.php` per modul.
+- Sesi berikutnya: S2.4 (UI login dan layout).
 
 ## Dokumen yang Sudah Ada
 
@@ -35,6 +36,8 @@ Diperbarui: 2026-12-01
 | S1.3 | Skema database: migration, model, factory untuk 9 kelompok `docs/schema.md`, tes per kelompok | Selesai |
 | S1.4 | Docker Compose mulai dipakai, PostgreSQL 18 + PostGIS (dari `docs/decisions.md`); nilai Docker di `.env.docker.example` | Selesai |
 | S2 | Isolasi tenant otomatis: `BelongsToTenant`, `TenantContext` dari middleware, `withoutTenantScope` tercatat, tes lintas tenant semua model, rekomendasi RLS | Selesai |
+| S2.3 | Login sesi + `last_login_*`, RBAC spatie teams, seeder 8 peran dari `docs/rbac.md`, middleware izin, cakupan cabang per pengguna, tes matriks dari dokumen | Selesai |
+| S2.4 | UI login dan layout | Belum |
 
 ## Pertanyaan Terbuka
 
@@ -49,7 +52,6 @@ Harus dijawab sebelum sesi yang membutuhkannya.
 | T3 | Font angka: monospace tersendiri atau Inter `tabular-nums` | `docs/ui/design-tokens.md` | Berkas tema |
 | Q1 | Trigger `tenant_id` di `radacct`/`radpostauth` juga mencari di `vouchers`? | `docs/schema.md` | Migrasi RADIUS |
 | Q2 | Cegah username layanan sama dengan username voucher | `docs/schema.md` | Migrasi Customer dan Wallet |
-| Q4 | Permission global (spatie teams) cukup, atau tenant boleh membuat permission sendiri? | `docs/schema.md` | Migrasi RBAC |
 
 ## Keputusan Sesi
 
@@ -74,12 +76,24 @@ Harus dijawab sebelum sesi yang membutuhkannya.
 | T-D | `RadAcct` dan `RadPostAuth` memakai scope baca. `tenant_id` diisi trigger database (`tenantIdFilledByDatabase()`), bukan dari tenant aktif. | S2 |
 | T-E | Login dan pemulihan sesi memakai provider `tenant-eloquent` (`TenantAwareUserProvider`) yang mencari `User` tanpa scope, karena tenant baru diketahui dari pengguna itu. | S2 |
 | T-F | Mengubah atau menghapus instance milik tenant lain melempar `TenantMismatchException` (turunan `AuthorizationException`, HTTP 403). Route model binding ke baris tenant lain menghasilkan 404 karena barisnya tidak terlihat. | S2 |
+| R-A | Q4: permission global, ditentukan kode (`RoleMatrix`). Tenant tidak membuat permission. | S2.3 |
+| R-B | Nama peran berupa slug (`superadmin`, `admin_cabang`, `noc`, `keuangan`, `teknisi`, `helpdesk`, `reseller`, `eksekutif`); label tampilan di `SystemRole::label()`. Superadmin global (`roles.tenant_id` NULL), peran lain per tenant. | S2.3 |
+| R-C | Superadmin tidak memakai `Gate::before`; izinnya mengikuti matriks (tanpa hapus wallet, Reporting hanya L). | S2.3 |
+| R-D | `billing.delete` diberikan ke peran bertanda ¹ (Superadmin, Admin Cabang, Keuangan). Pembatasan ke data master ditegakkan modul Billing. | S2.3 |
+| R-E | Seeder idempoten: peran yang sudah ada tidak diubah, agar izin yang dikonfigurasi tenant tidak tertimpa. Tenant baru memakai `RbacProvisioner::provisionTenant()`. | S2.3 |
+| R-F | `withoutTenantScope` oleh pengguna login selain Superadmin melempar `TenantBypassDeniedException` (403). Tanpa pengguna (console, queue, webhook) tetap boleh dan tercatat di log (T-C). | S2.3 |
+| R-G | Cakupan cabang (R1): `BranchContext` diisi `SetTenantContext` dari `users.branch_id`. `BelongsToBranch` menyaring baca, mengisi `branch_id` baris baru, dan menolak ubah/hapus baris cabang lain (`BranchMismatchException`, 403). Dilewati di dalam `withoutTenantScope`. | S2.3 |
+| R-H | Route ping `/api/{modul}/ping` tetap publik (probe modul; grup `api` belum punya autentikasi). Tes matriks memakai route uji per izin di grup `web` dengan `auth` + `permission:`. | S2.3 |
+| R-I | Login: email + password, pengguna `is_active = false` ditolak dengan pesan yang sama, maksimal 5 percobaan per email+IP. Respons JSON 204, selain itu redirect. `POST /login` bernama `login` sampai S2.4 menambah form GET. | S2.3 |
 | D7 | HTTPS Nginx lewat `NGINX_HTTPS=true` dan sertifikat di `docker/nginx/certs/` (tidak di-commit). Tanpa sertifikat, nginx berhenti dengan pesan jelas. | S1.4 |
 
 ## Dokumen yang Belum Sinkron
 
 - Keputusan M1 menyebut relasi `tenant()` "lewat trait di app/Shared (S2.1)". Tidak dibuat di S2: `deptrac.yaml` (`Shared: ~`) melarang `app/Shared` memakai `Core\Models\Tenant`, dan batas modul tidak dilonggarkan. Perlu keputusan bila relasi itu masih dibutuhkan.
 - Queue job belum membawa tenant aktif. Job yang memuat model ber-trait akan gagal tertutup sampai propagasi tenant dibuat di sesi job pertama.
+- Turunan cabang belum disaring: tabel tanpa `branch_id` (mis. `invoices`, `payments` lewat `customers`) masih terlihat se-tenant oleh pengguna cabang. Ditangani di sesi modul masing-masing.
+- Catatan ² `docs/rbac.md` (Admin Cabang tidak memberi izin yang tidak ia miliki dan tidak mengubah akun Superadmin) dan larangan membuat peran tenant bernama `superadmin` belum ditegakkan; dibuat bersama endpoint kelola peran.
+- Akun Superadmin seeder: `test@example.com` / `password` (dari factory, hanya pengembangan).
 - `.env` lokal berisi nilai Homebrew (`DB_HOST=127.0.0.1`), sehingga `docker compose exec app php artisan test` tidak tersambung ke postgres kontainer. Tes S2 dijalankan di kontainer dengan `-e DB_HOST=postgres -e DB_PASSWORD=secret -e REDIS_HOST=redis -e REDIS_PASSWORD=null`.
 
 - `docs/schema.md` tabel `nas`: `schema.sql` PostgreSQL resmi FreeRADIUS v3.2.x belum memuat `require_ma` dan `limit_proxy_state`. Kedua kolom tetap dibuat (nullable) sesuai `schema.md`. Tabel `nasreload` dari `schema.sql` tidak dibuat karena tidak ada di `schema.md`. Cocokkan lagi saat FreeRADIUS dipasang (S3.4).
@@ -102,3 +116,4 @@ Harus dijawab sebelum sesi yang membutuhkannya.
 | 2026-12-01 | RBAC tahap 1 | Arahan "luwes, tidak terlalu ketat" diterapkan: semua peran internal minimal lihat semua modul, cakupan cabang per pengguna lewat `users.branch_id`, R1–R5, R7, R8 diputuskan dari prinsip itu. Batas keras (isolasi tenant, append-only, saldo ≥ 0, audit, tagihan tidak dihapus) tetap. R6 masih terbuka. |
 | 2026-12-01 | RBAC tahap 1 | R6 diputuskan: admin tertinggi hanya satu, Superadmin tingkat platform (peran global). Admin tertinggi di dalam ISP = Admin Cabang dengan `branch_id` kosong. |
 | 2026-12-01 | RBAC tahap 1 | Matriks RBAC di `docs/rbac.md` disetujui pemilik proyek. |
+| 2026-12-01 | S2.3 | `RolePermissionMatrixTest` membaca tabel `docs/rbac.md` langsung (8 peran × 47 izin, tamu 401, tanpa peran 403). NOC dicabut dari `billing.isolate` di `RoleMatrix`: tes merah tepat di `billing.isolate`, lalu dikembalikan. `BranchScopeTest` untuk 7 model + HTTP. Login diuji lewat HTTP sungguhan (CSRF aktif): salah 422, benar 204, `last_login_*` terisi, logout 204. `migrate:fresh --seed` dan `RbacSeeder` dua kali: 47 permission, 1 peran global, 7 per tenant. `php artisan test` 135 lulus di kontainer. Pint dan Deptrac bersih. Log Laravel kosong. |

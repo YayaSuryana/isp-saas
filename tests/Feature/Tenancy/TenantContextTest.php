@@ -4,8 +4,11 @@ namespace Tests\Feature\Tenancy;
 
 use App\Modules\Core\Models\Branch;
 use App\Modules\Core\Models\User;
+use App\Modules\Core\Rbac\SystemRole;
 use App\Modules\Core\Services\AuditLogTenantBypassRecorder;
+use App\Modules\Core\Services\RbacProvisioner;
 use App\Shared\Tenancy\Exceptions\MissingTenantContextException;
+use App\Shared\Tenancy\Exceptions\TenantBypassDeniedException;
 use App\Shared\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -66,7 +69,7 @@ class TenantContextTest extends TestCase
 
     public function test_without_tenant_scope_reads_across_tenants_and_records_it_in_audit_logs(): void
     {
-        $superadmin = User::factory()->create();
+        $superadmin = $this->userWithRole(SystemRole::Superadmin);
         $otherBranch = Branch::factory()->create();
         $this->actingAs($superadmin);
         $this->context->set($superadmin->tenant_id);
@@ -97,5 +100,33 @@ class TenantContextTest extends TestCase
             'user_id' => null,
         ]);
         $this->assertDatabaseCount('audit_logs', 0);
+    }
+
+    public function test_without_tenant_scope_is_denied_for_users_other_than_superadmin(): void
+    {
+        $adminCabang = $this->userWithRole(SystemRole::AdminCabang);
+        $otherBranch = Branch::factory()->create();
+        $this->actingAs($adminCabang);
+        $this->context->set($adminCabang->tenant_id);
+
+        try {
+            $this->context->withoutTenantScope('coba lintas tenant', fn () => Branch::find($otherBranch->id));
+            $this->fail('Admin Cabang seharusnya tidak boleh membaca lintas tenant.');
+        } catch (TenantBypassDeniedException) {
+            $this->assertFalse($this->context->isBypassed());
+            $this->assertDatabaseCount('audit_logs', 0);
+        }
+    }
+
+    private function userWithRole(SystemRole $role): User
+    {
+        $user = User::factory()->create(['branch_id' => null, 'area_id' => null]);
+
+        $provisioner = app(RbacProvisioner::class);
+        $provisioner->provisionPlatform();
+        $provisioner->provisionTenant($user->tenant_id);
+        $this->context->run($user->tenant_id, fn () => $user->assignRole($role->value));
+
+        return $user;
     }
 }
