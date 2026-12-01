@@ -2,6 +2,7 @@
 
 namespace App\Modules\Network\Models;
 
+use App\Shared\Tenancy\BelongsToTenant;
 use Database\Factories\Network\RadGroupReplyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -15,5 +16,5 @@ use Illuminate\Database\Eloquent\Model;
 class RadGroupReply extends Model
 {
     /** @use HasFactory<RadGroupReplyFactory> */
-    use HasFactory;
+    use BelongsToTenant, HasFactory;
 }

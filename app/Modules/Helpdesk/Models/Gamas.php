@@ -2,6 +2,7 @@
 
 namespace App\Modules\Helpdesk\Models;
 
+use App\Shared\Tenancy\BelongsToTenant;
 use Database\Factories\Helpdesk\GamasFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -16,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Gamas extends Model
 {
     /** @use HasFactory<GamasFactory> */
-    use HasFactory;
+    use BelongsToTenant, HasFactory;
 
     /**
      * Get the attributes that should be cast.

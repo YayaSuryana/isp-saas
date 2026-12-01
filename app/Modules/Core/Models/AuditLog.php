@@ -2,6 +2,7 @@
 
 namespace App\Modules\Core\Models;
 
+use App\Shared\Tenancy\BelongsToTenant;
 use Database\Factories\Core\AuditLogFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -15,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 class AuditLog extends Model
 {
     /** @use HasFactory<AuditLogFactory> */
-    use HasFactory;
+    use BelongsToTenant, HasFactory;
 
     public const UPDATED_AT = null;
 

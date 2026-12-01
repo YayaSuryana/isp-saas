@@ -2,6 +2,7 @@
 
 namespace App\Modules\Device\Models;
 
+use App\Shared\Tenancy\BelongsToTenant;
 use Database\Factories\Device\BrandFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -15,7 +16,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Brand extends Model
 {
     /** @use HasFactory<BrandFactory> */
-    use HasFactory, SoftDeletes;
+    use BelongsToTenant, HasFactory, SoftDeletes;
 
     /**
      * @return HasMany<Product, $this>

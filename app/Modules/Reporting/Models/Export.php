@@ -2,6 +2,7 @@
 
 namespace App\Modules\Reporting\Models;
 
+use App\Shared\Tenancy\BelongsToTenant;
 use Database\Factories\Reporting\ExportFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 class Export extends Model
 {
     /** @use HasFactory<ExportFactory> */
-    use HasFactory;
+    use BelongsToTenant, HasFactory;
 
     /**
      * Get the attributes that should be cast.

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Network\Models;
 
+use App\Shared\Tenancy\BelongsToTenant;
 use Database\Factories\Network\RadUserGroupFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -15,7 +16,7 @@ use Illuminate\Database\Eloquent\Model;
 class RadUserGroup extends Model
 {
     /** @use HasFactory<RadUserGroupFactory> */
-    use HasFactory;
+    use BelongsToTenant, HasFactory;
 
     /**
      * Get the attributes that should be cast.

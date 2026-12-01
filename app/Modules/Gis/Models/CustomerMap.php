@@ -2,6 +2,7 @@
 
 namespace App\Modules\Gis\Models;
 
+use App\Shared\Tenancy\BelongsToTenant;
 use Database\Factories\Gis\CustomerMapFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class CustomerMap extends Model
 {
     /** @use HasFactory<CustomerMapFactory> */
-    use HasFactory;
+    use BelongsToTenant, HasFactory;
 
     /**
      * @return BelongsTo<Odp, $this>

@@ -8,6 +8,7 @@ use App\Modules\Core\Models\Branch;
 use App\Modules\Core\Models\Setting;
 use App\Modules\Core\Models\Tenant;
 use App\Modules\Core\Models\User;
+use App\Shared\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 
 class CoreSchemaTest extends SchemaTestCase
@@ -31,8 +32,10 @@ class CoreSchemaTest extends SchemaTestCase
     {
         $user = User::factory()->create();
 
-        $this->assertSame($user->tenant_id, $user->branch->tenant_id);
-        $this->assertSame($user->tenant_id, $user->area->tenant_id);
+        app(TenantContext::class)->run($user->tenant_id, function () use ($user): void {
+            $this->assertSame($user->tenant_id, $user->branch->tenant_id);
+            $this->assertSame($user->tenant_id, $user->area->tenant_id);
+        });
     }
 
     public function test_audit_logs_reject_update_and_delete(): void

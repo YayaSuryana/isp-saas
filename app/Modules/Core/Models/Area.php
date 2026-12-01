@@ -2,6 +2,7 @@
 
 namespace App\Modules\Core\Models;
 
+use App\Shared\Tenancy\BelongsToTenant;
 use Database\Factories\Core\AreaFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -16,7 +17,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Area extends Model
 {
     /** @use HasFactory<AreaFactory> */
-    use HasFactory, SoftDeletes;
+    use BelongsToTenant, HasFactory, SoftDeletes;
 
     /**
      * Get the attributes that should be cast.

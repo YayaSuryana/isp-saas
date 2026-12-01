@@ -2,6 +2,7 @@
 
 namespace App\Modules\Wallet\Models;
 
+use App\Shared\Tenancy\BelongsToTenant;
 use Database\Factories\Wallet\WalletTransactionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -15,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 class WalletTransaction extends Model
 {
     /** @use HasFactory<WalletTransactionFactory> */
-    use HasFactory;
+    use BelongsToTenant, HasFactory;
 
     /**
      * Get the attributes that should be cast.

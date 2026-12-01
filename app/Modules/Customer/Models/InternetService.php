@@ -2,6 +2,7 @@
 
 namespace App\Modules\Customer\Models;
 
+use App\Shared\Tenancy\BelongsToTenant;
 use Database\Factories\Customer\InternetServiceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -16,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class InternetService extends Model
 {
     /** @use HasFactory<InternetServiceFactory> */
-    use HasFactory;
+    use BelongsToTenant, HasFactory;
 
     /**
      * Get the attributes that should be cast.

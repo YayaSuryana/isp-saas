@@ -4,13 +4,14 @@ Diperbarui: 2026-12-01
 
 ## Status Saat Ini
 
-**Fase: S1.4 selesai. Docker Compose menjadi lingkungan standar tim.**
+**Fase: S2 selesai. Isolasi tenant otomatis berlaku di semua modul.**
 
 - Kerangka Laravel 13.44.1 dengan Laravel Boost sudah di-commit (`f896527`). Isinya masih bawaan: migrasi `users`, `cache`, `jobs` dan `ExampleTest`. Belum ada modul, migrasi proyek, atau tes proyek.
 - S1.1 dikerjakan di branch `sesi/s1-1-lingkungan-lokal`: `.env`/`.env.example` ke pgsql `isp_saas`, cache dan antrean ke Redis, tes memakai `isp_saas_test`, migration ekstensi PostGIS, endpoint `GET /health`.
 - S1.2 dikerjakan di branch `sesi/s1-2-kerangka-modul`: `app/Shared` (shared kernel), 9 modul di `app/Modules` dengan service provider yang terdaftar otomatis (migration dan route modul ikut dimuat), `routes/api.php`, route contoh `GET /api/{modul}/ping`, Deptrac (`deptrac.yaml`) + `ArchitectureTest`, aturan modul di `.ai/rules/`.
 - S1.3 dikerjakan di branch `sesi/s1-3-skema-database`: satu migration per tabel di `app/Modules/<Modul>/Database/Migrations` (urut FK lewat timestamp), 45 model di `app/Modules/<Modul>/Models`, factory di `database/factories/<Modul>/` (dihubungkan dengan `#[UseFactory]`), 9 tes di `tests/Feature/Schema/`. Migration bawaan Laravel dipecah per tabel ke modul Core; `App\Models\User` pindah ke `App\Modules\Core\Models\User`.
 - S1.4 dikerjakan di branch `sesi/s1-4-docker-compose`: `docker-compose.yml` (nginx, app php-fpm 8.4, postgres 18 + PostGIS 3 buatan sendiri, redis; worker dan scheduler di profile `queue`), `docker/` (Dockerfile app dan postgres, skrip init database, konfigurasi Nginx HTTP/HTTPS), `.env.docker.example`, `Makefile`, README Mulai cepat, perintah di `CLAUDE.md` lewat `docker compose exec app`.
+- S2 dikerjakan di branch `sesi/s2-isolasi-tenant`: `app/Shared/Tenancy` (`TenantContext`, `TenantScope`, trait `BelongsToTenant`, middleware `SetTenantContext`, `TenantAwareUserProvider`, recorder bypass), `TenancyServiceProvider`, trait di 44 model (semua kecuali `Tenant`), recorder `audit_logs` di `Core\Services`, tes `tests/Feature/Tenancy/` dan aturan arsitektur bypass scope.
 - Sesi berikutnya: lihat Rencana Sesi (Termin 1 berikutnya belum dirinci di tabel ini).
 
 ## Dokumen yang Sudah Ada
@@ -32,6 +33,7 @@ Diperbarui: 2026-12-01
 | S1.2 | Kerangka modular monolith: `app/Shared`, 9 modul di `app/Modules`, provider otomatis, `/api/{modul}/ping`, Deptrac untuk batas modul, `.ai/rules/` | Selesai |
 | S1.3 | Skema database: migration, model, factory untuk 9 kelompok `docs/schema.md`, tes per kelompok | Selesai |
 | S1.4 | Docker Compose mulai dipakai, PostgreSQL 18 + PostGIS (dari `docs/decisions.md`); nilai Docker di `.env.docker.example` | Selesai |
+| S2 | Isolasi tenant otomatis: `BelongsToTenant`, `TenantContext` dari middleware, `withoutTenantScope` tercatat, tes lintas tenant semua model, rekomendasi RLS | Selesai |
 
 ## Pertanyaan Terbuka
 
@@ -65,9 +67,19 @@ Harus dijawab sebelum sesi yang membutuhkannya.
 | D4 | Image app memuat `pcntl` (di luar daftar awal) agar `queue:work --timeout` dan penghentian worker berjalan rapi. | S1.4 |
 | D5 | Healthcheck app memeriksa php-fpm (`/ping` lewat `cgi-fcgi`), bukan `/health`, agar nginx tetap menyala di clone baru sebelum `composer install` dan `migrate`. | S1.4 |
 | D6 | Port host postgres (5433) dan redis (6380) hanya diikat ke `127.0.0.1`, karena keduanya tanpa password di lingkungan pengembangan. | S1.4 |
+| T-A | Tanpa tenant aktif, query model ber-trait melempar `MissingTenantContextException` (gagal tertutup). Console, queue, dan seeder memakai `TenantContext::run()` atau `withoutTenantScope()`. Membuat baris tanpa tenant aktif tetap boleh bila `tenant_id` diisi (factory, seeder). | S2 |
+| T-B | `withoutTenantScope(alasan, closure)` adalah satu-satunya jalur lintas tenant. Dicatat di `audit_logs` (`action = tenant_scope_bypass`, `tenant_id` pengguna, alasan di `new_values`); tanpa pengguna dicatat ke log aplikasi. `withoutGlobalScope(s)` di luar `app/Shared/Tenancy` dilarang `ArchitectureTest`. | S2 |
+| T-C | Siapa yang boleh memanggil `withoutTenantScope` (hanya superadmin) ditambahkan lewat Gate di sesi RBAC. Belum ada kolom penanda superadmin. | S2 |
+| T-D | `RadAcct` dan `RadPostAuth` memakai scope baca. `tenant_id` diisi trigger database (`tenantIdFilledByDatabase()`), bukan dari tenant aktif. | S2 |
+| T-E | Login dan pemulihan sesi memakai provider `tenant-eloquent` (`TenantAwareUserProvider`) yang mencari `User` tanpa scope, karena tenant baru diketahui dari pengguna itu. | S2 |
+| T-F | Mengubah atau menghapus instance milik tenant lain melempar `TenantMismatchException` (turunan `AuthorizationException`, HTTP 403). Route model binding ke baris tenant lain menghasilkan 404 karena barisnya tidak terlihat. | S2 |
 | D7 | HTTPS Nginx lewat `NGINX_HTTPS=true` dan sertifikat di `docker/nginx/certs/` (tidak di-commit). Tanpa sertifikat, nginx berhenti dengan pesan jelas. | S1.4 |
 
 ## Dokumen yang Belum Sinkron
+
+- Keputusan M1 menyebut relasi `tenant()` "lewat trait di app/Shared (S2.1)". Tidak dibuat di S2: `deptrac.yaml` (`Shared: ~`) melarang `app/Shared` memakai `Core\Models\Tenant`, dan batas modul tidak dilonggarkan. Perlu keputusan bila relasi itu masih dibutuhkan.
+- Queue job belum membawa tenant aktif. Job yang memuat model ber-trait akan gagal tertutup sampai propagasi tenant dibuat di sesi job pertama.
+- `.env` lokal berisi nilai Homebrew (`DB_HOST=127.0.0.1`), sehingga `docker compose exec app php artisan test` tidak tersambung ke postgres kontainer. Tes S2 dijalankan di kontainer dengan `-e DB_HOST=postgres -e DB_PASSWORD=secret -e REDIS_HOST=redis -e REDIS_PASSWORD=null`.
 
 - `docs/schema.md` tabel `nas`: `schema.sql` PostgreSQL resmi FreeRADIUS v3.2.x belum memuat `require_ma` dan `limit_proxy_state`. Kedua kolom tetap dibuat (nullable) sesuai `schema.md`. Tabel `nasreload` dari `schema.sql` tidak dibuat karena tidak ada di `schema.md`. Cocokkan lagi saat FreeRADIUS dipasang (S3.4).
 - `users.email` unik global, dibawa dari migration bawaan Laravel; `schema.md` tidak menyebutnya.
@@ -84,3 +96,4 @@ Harus dijawab sebelum sesi yang membutuhkannya.
 | 2026-12-01 | S1.3 | 57 migration (50 tabel proyek + 7 tabel framework yang dipecah dari migration bawaan), 45 model, 45 factory. Trigger append-only `audit_logs` dan `wallet_transactions`, `CHECK (balance >= 0)`, trigger `tenant_id` di `radacct`/`radpostauth`, `geography(Point,4326)` + GIST. Kolom RADIUS dicocokkan dengan `schema.sql` FreeRADIUS v3.2.x. `migrate:fresh`, `migrate:reset` + `migrate`, dan `db:seed` berhasil. `php artisan test` 45 lulus. Log bersih. |
 | 2026-12-01 | S1.3 | Keputusan S1 dan S2 diterapkan di migration. Tes baru untuk keempat kolom nullable dan indeks unik `settings`. `migrate:fresh` berhasil, `php artisan test` 49 lulus. Log bersih. |
 | 2026-12-01 | S1.4 | Dari clone baru (image dibangun ulang): `docker compose up -d`, `composer install`, `migrate`, `php artisan test` 49 lulus di container (memakai `isp_saas_test`), `curl localhost:8080/health` 200 dengan PostGIS 3.7.0. Image app dan postgres arm64 native. Profile `queue` menyalakan worker dan scheduler. HTTPS diuji dengan sertifikat self-signed: HTTP 301 ke 8443, `/health` 200. Memori terpakai sekitar 255 MB (semua layanan). Log Laravel kosong; error di log postgres hanya dari tes constraint yang sengaja melanggar. Tes Homebrew tetap 49 lulus. |
+| 2026-12-01 | S2 | Trait `BelongsToTenant` di 44 model. `TenantIsolationTest` (satu kasus per model, ditemukan otomatis dari `app/Modules/*/Models`): baca, ubah, hapus lewat query dan instance, serta buat baris untuk tenant lain, semuanya kosong/0 baris/ditolak. Trait sengaja dilepas dari `Invoice`: tes merah tepat di Invoice (`find() membaca baris tenant lain`), lalu dipasang kembali. Tes HTTP: daftar hanya tenant sendiri, binding tenant lain 404, ubah tenant lain 403, login tanpa tenant aktif berhasil. `php artisan test` 105 lulus di kontainer. `migrate:fresh --seed` berhasil. Pint dan Deptrac bersih. Log Laravel kosong. |

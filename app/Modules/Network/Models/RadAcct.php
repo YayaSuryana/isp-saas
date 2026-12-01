@@ -2,6 +2,7 @@
 
 namespace App\Modules\Network\Models;
 
+use App\Shared\Tenancy\BelongsToTenant;
 use Database\Factories\Network\RadAcctFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -15,7 +16,15 @@ use Illuminate\Database\Eloquent\Model;
 class RadAcct extends Model
 {
     /** @use HasFactory<RadAcctFactory> */
-    use HasFactory;
+    use BelongsToTenant, HasFactory;
+
+    /**
+     * FreeRADIUS writes these rows; the radius_fill_tenant_id trigger sets tenant_id.
+     */
+    public function tenantIdFilledByDatabase(): bool
+    {
+        return true;
+    }
 
     /**
      * Get the attributes that should be cast.

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Gis\Models;
 
+use App\Shared\Tenancy\BelongsToTenant;
 use Database\Factories\Gis\OdcFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Odc extends Model
 {
     /** @use HasFactory<OdcFactory> */
-    use HasFactory;
+    use BelongsToTenant, HasFactory;
 
     /**
      * Get the attributes that should be cast.

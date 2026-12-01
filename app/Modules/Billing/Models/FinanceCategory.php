@@ -2,6 +2,7 @@
 
 namespace App\Modules\Billing\Models;
 
+use App\Shared\Tenancy\BelongsToTenant;
 use Database\Factories\Billing\FinanceCategoryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class FinanceCategory extends Model
 {
     /** @use HasFactory<FinanceCategoryFactory> */
-    use HasFactory;
+    use BelongsToTenant, HasFactory;
 
     /**
      * Get the attributes that should be cast.

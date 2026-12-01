@@ -24,3 +24,14 @@ Ringkasan keputusan proyek Sistem Manajemen ISP Terpadu. Ruang lingkup ada di `d
 **P2. Warna tema.** Pakai warna info Bootstrap 4 atau indigo `#4338CA`? Jawaban ini mengisi satu variabel di berkas tema.
 
 **P3. Username layanan.** Pakai username unik secara global, atau format realm (`user@isp-a`)? Jawaban ini menentukan constraint unik di tabel pelanggan dan tabel RADIUS (`radcheck`, `radreply`), serta konfigurasi FreeRADIUS. Harus dijawab sebelum skema Modul 3 dibuat.
+
+## Rekomendasi: Row-Level Security PostgreSQL (belum diimplementasikan)
+
+Ditulis di S2. Isolasi tenant saat ini ada di aplikasi: `BelongsToTenant` + `TenantScope` (gagal tertutup tanpa tenant aktif) dan middleware `SetTenantContext`. RLS menjadi lapisan kedua bila query lolos dari ORM (`DB::table`, SQL mentah, bug scope).
+
+Rekomendasi bila diterapkan (paling lambat audit keamanan Termin 5):
+
+1. Aktifkan `ENABLE ROW LEVEL SECURITY` dan `FORCE ROW LEVEL SECURITY` di tabel bisnis ber-`tenant_id`. Kebijakan: `USING (tenant_id = current_setting('app.tenant_id', true)::bigint)` dengan `WITH CHECK` yang sama. Tanpa setting, tidak ada baris yang terlihat (gagal tertutup, sama dengan aplikasi).
+2. Aplikasi menulis `SET LOCAL app.tenant_id = ?` di awal setiap transaksi, dari `TenantContext`. Pakai `SET LOCAL`, bukan `SET`, agar nilai tidak terbawa ke request lain pada koneksi persisten atau PgBouncer mode transaction.
+3. Pisahkan peran database: peran aplikasi (terkena RLS), peran migrasi/pemilik tabel, peran FreeRADIUS (hanya tabel RADIUS, dikecualikan dengan kebijakan sendiri karena FreeRADIUS tidak tahu tenant), dan peran pelaporan lintas tenant dengan `BYPASSRLS` yang hanya dipakai `withoutTenantScope`.
+4. Biaya: setiap request membutuhkan transaksi atau `SET LOCAL`, ada sedikit overhead per query, dan indeks `tenant_id` yang sudah ada tetap dipakai planner. Ukur dampaknya terhadap target p95 di `docs/performa.md` sebelum diaktifkan.
