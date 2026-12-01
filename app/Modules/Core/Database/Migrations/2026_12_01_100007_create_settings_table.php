@@ -20,6 +20,8 @@ return new class extends Migration
             $table->string('type', 20);
             $table->boolean('is_public')->default(false);
             $table->timestamps();
+
+            $table->unique(['tenant_id', 'group', 'key']);
         });
     }
 

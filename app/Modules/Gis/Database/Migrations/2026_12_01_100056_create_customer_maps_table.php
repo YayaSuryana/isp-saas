@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('tenant_id')->index()->constrained()->restrictOnDelete();
             $table->foreignId('customer_id')->constrained()->restrictOnDelete();
-            $table->foreignId('odp_id')->constrained()->restrictOnDelete();
+            $table->foreignId('odp_id')->nullable()->constrained()->restrictOnDelete();
             $table->geography('location', subtype: 'point', srid: 4326);
             $table->timestamps();
 

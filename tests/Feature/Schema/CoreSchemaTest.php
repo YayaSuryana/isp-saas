@@ -56,4 +56,25 @@ class CoreSchemaTest extends SchemaTestCase
 
         $this->assertQueryRejected(fn () => DB::table('roles')->insert($role), 'roles_tenant_id_name_guard_name_unique');
     }
+
+    public function test_user_can_exist_without_branch_and_area(): void
+    {
+        $user = User::factory()->create(['branch_id' => null, 'area_id' => null]);
+
+        $this->assertModelExists($user);
+    }
+
+    public function test_setting_key_is_unique_per_tenant_and_group(): void
+    {
+        $setting = Setting::factory()->create();
+
+        $this->assertQueryRejected(
+            fn () => Setting::factory()->create([
+                'tenant_id' => $setting->tenant_id,
+                'group' => $setting->group,
+                'key' => $setting->key,
+            ]),
+            'settings_tenant_id_group_key_unique',
+        );
+    }
 }

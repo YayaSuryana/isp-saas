@@ -21,4 +21,9 @@ class HelpdeskSchemaTest extends SchemaTestCase
             TicketCategory::class, Ticket::class, TicketReply::class, Gamas::class, NotificationLog::class,
         ]);
     }
+
+    public function test_ticket_can_exist_without_assignee(): void
+    {
+        $this->assertModelExists(Ticket::factory()->create(['assigned_to' => null]));
+    }
 }

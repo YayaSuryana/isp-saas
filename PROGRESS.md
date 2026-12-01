@@ -45,8 +45,6 @@ Harus dijawab sebelum sesi yang membutuhkannya.
 | T3 | Font angka: monospace tersendiri atau Inter `tabular-nums` | `docs/ui/design-tokens.md` | Berkas tema |
 | Q1 | Trigger `tenant_id` di `radacct`/`radpostauth` juga mencari di `vouchers`? | `docs/schema.md` | Migrasi RADIUS |
 | Q2 | Cegah username layanan sama dengan username voucher | `docs/schema.md` | Migrasi Customer dan Wallet |
-| S1 | Aturan "FK wajib NOT NULL" (S1.3) membuat `users.branch_id`/`area_id`, `tickets.assigned_to`, dan `customer_maps.odp_id` wajib diisi. Admin tenant tanpa cabang, tiket belum ditugaskan, dan pelanggan belum punya ODP jadi tidak bisa disimpan. Jadikan nullable? | S1.3 | Modul Core (user), Helpdesk, Gis |
-| S2 | `settings` belum punya indeks unik `(tenant_id, group, key)` karena tidak ada di docs. Tambahkan? | S1.3 | Modul pengaturan |
 | Q4 | Permission global (spatie teams) cukup, atau tenant boleh membuat permission sendiri? | `docs/schema.md` | Migrasi RBAC |
 
 ## Keputusan Sesi
@@ -58,6 +56,8 @@ Harus dijawab sebelum sesi yang membutuhkannya.
 | RBAC | Tabel spatie (mode teams, `tenant_id`) ditulis manual. Paket `spatie/laravel-permission` dan model Role/Permission menyusul di sesi RBAC. | S1.3 |
 | Rahasia | `routers.api_password` cast `encrypted`. Password layanan/voucher dan `nas.secret` teks biasa (dibaca FreeRADIUS). | S1.3 |
 | FK | Semua FK `RESTRICT` (tanpa cascade). Penghapusan memakai soft delete. | S1.3 |
+| S1 | Pengecualian aturan NULL: `users.branch_id`, `users.area_id`, `tickets.assigned_to`, `customer_maps.odp_id` boleh NULL (admin tanpa cabang, tiket belum ditugaskan, pelanggan belum punya ODP). | S1.3 |
+| S2 | `settings` diberi indeks unik `(tenant_id, group, key)`. | S1.3 |
 
 ## Dokumen yang Belum Sinkron
 
@@ -74,3 +74,4 @@ Harus dijawab sebelum sesi yang membutuhkannya.
 | 2026-12-01 | S1.1 | PostgreSQL 18 (Homebrew) + PostGIS 3.7.0 dan Redis berjalan. Database `isp_saas` dan `isp_saas_test` dibuat. `php artisan migrate` berhasil, `php artisan test` 4 lulus, `curl /health` 200 `{"database":"ok","postgis_version":"3.7.0","redis":"ok"}`. Log bersih. |
 | 2026-12-01 | S1.2 | `deptrac/deptrac` 4.7.2 ditambahkan (dev). `php artisan route:list --path=api` menampilkan 9 route ping. Pelanggaran sengaja (Billing memakai `Customer\Models\ProbeModel`) membuat `ArchitectureTest` merah; lewat `Customer\Services` hijau; pelanggaran dihapus. `php artisan test` 16 lulus. Log bersih. |
 | 2026-12-01 | S1.3 | 57 migration (50 tabel proyek + 7 tabel framework yang dipecah dari migration bawaan), 45 model, 45 factory. Trigger append-only `audit_logs` dan `wallet_transactions`, `CHECK (balance >= 0)`, trigger `tenant_id` di `radacct`/`radpostauth`, `geography(Point,4326)` + GIST. Kolom RADIUS dicocokkan dengan `schema.sql` FreeRADIUS v3.2.x. `migrate:fresh`, `migrate:reset` + `migrate`, dan `db:seed` berhasil. `php artisan test` 45 lulus. Log bersih. |
+| 2026-12-01 | S1.3 | Keputusan S1 dan S2 diterapkan di migration. Tes baru untuk keempat kolom nullable dan indeks unik `settings`. `migrate:fresh` berhasil, `php artisan test` 49 lulus. Log bersih. |

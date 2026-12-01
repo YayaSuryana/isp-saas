@@ -18,7 +18,7 @@ return new class extends Migration
             $table->foreignId('branch_id')->constrained()->restrictOnDelete();
             $table->foreignId('customer_id')->constrained()->restrictOnDelete();
             $table->foreignId('category_id')->constrained('ticket_categories')->restrictOnDelete();
-            $table->foreignId('assigned_to')->constrained('users')->restrictOnDelete();
+            $table->foreignId('assigned_to')->nullable()->constrained('users')->restrictOnDelete();
             $table->string('subject');
             $table->text('description')->nullable();
             $table->string('priority', 20);

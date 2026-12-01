@@ -38,4 +38,9 @@ class GisSchemaTest extends SchemaTestCase
             $this->assertTrue($hasGistIndex, "{$table}.location belum punya indeks GIST.");
         }
     }
+
+    public function test_customer_map_can_exist_without_odp(): void
+    {
+        $this->assertModelExists(CustomerMap::factory()->create(['odp_id' => null]));
+    }
 }

@@ -14,8 +14,8 @@ return new class extends Migration
         Schema::create('users', function (Blueprint $table) {
             $table->id();
             $table->foreignId('tenant_id')->index()->constrained()->restrictOnDelete();
-            $table->foreignId('branch_id')->constrained()->restrictOnDelete();
-            $table->foreignId('area_id')->constrained()->restrictOnDelete();
+            $table->foreignId('branch_id')->nullable()->constrained()->restrictOnDelete();
+            $table->foreignId('area_id')->nullable()->constrained()->restrictOnDelete();
             $table->string('name');
             $table->string('email')->unique();
             $table->string('phone', 20)->nullable();
