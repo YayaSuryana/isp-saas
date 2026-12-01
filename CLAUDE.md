@@ -5,7 +5,8 @@
 - Laravel (PHP), PostgreSQL + PostGIS, Redis, Eloquent
 - Frontend: Blade + Bootstrap 4.x, kelas buatan sendiri diawali `isp-`
 - FreeRADIUS native (PostgreSQL), MikroTik API, GenieACS
-- Lokal: PostgreSQL dan Redis lewat Homebrew. Docker baru dipakai mulai sesi S1.4.
+- Lingkungan standar: Docker Compose (`docker-compose.yml`): nginx, app (php-fpm 8.4), postgres (PostgreSQL 18 + PostGIS 3), redis. Worker dan scheduler ada di profile `queue`.
+- Port host: web 8080, postgres 5433, redis 6380. PostgreSQL dan Redis Homebrew tetap boleh dipakai sebagai alternatif lewat `.env.example`.
 
 ## Arsitektur
 
@@ -49,9 +50,14 @@
 
 ## Perintah
 
-- Jalankan tes: `php artisan test`
-- Migrasi: `php artisan migrate`
-- Server lokal: `php artisan serve`
+Semua perintah dijalankan di container app.
+
+- Nyalakan: `docker compose up -d` (dengan worker dan scheduler: `docker compose --profile queue up -d`)
+- Jalankan tes: `docker compose exec app php artisan test`
+- Migrasi: `docker compose exec app php artisan migrate`
+- Composer: `docker compose exec app composer install`
+- Shell: `docker compose exec app bash`
+- Aplikasi: http://localhost:8080 (tidak perlu `php artisan serve`)
 
 <laravel-boost-guidelines>
 === foundation rules ===

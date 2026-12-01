@@ -1,0 +1,104 @@
+# Lingkungan standar tim (KAK Bab III): Nginx, Web App (php-fpm), PostgreSQL + PostGIS, Redis.
+# Worker dan scheduler ikut menyala dengan: docker compose --profile queue up -d
+# Nilai variabel dibaca dari .env (salinan .env.docker.example).
+
+x-app: &app
+  build:
+    context: ./docker/app
+    args:
+      APP_UID: ${APP_UID:-1000}
+      APP_GID: ${APP_GID:-1000}
+  image: saas-isp-app:dev
+  volumes:
+    - .:/var/www/html
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  nginx:
+    image: nginx:1.28-alpine
+    ports:
+      - "${WEB_PORT:-8080}:80"
+      - "${WEB_HTTPS_PORT:-8443}:443"
+    environment:
+      NGINX_HTTPS: ${NGINX_HTTPS:-false}
+      WEB_HTTPS_PORT: ${WEB_HTTPS_PORT:-8443}
+    volumes:
+      - ./public:/var/www/html/public:ro
+      - ./docker/nginx/conf:/etc/nginx/isp:ro
+      - ./docker/nginx/40-isp-site.sh:/docker-entrypoint.d/40-isp-site.sh:ro
+      - ./docker/nginx/certs:/etc/nginx/certs:ro
+    mem_limit: 64m
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+
+  app:
+    <<: *app
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD-SHELL", "SCRIPT_NAME=/ping SCRIPT_FILENAME=/ping REQUEST_METHOD=GET cgi-fcgi -bind -connect 127.0.0.1:9000 | grep -q pong"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  worker:
+    <<: *app
+    command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--max-time=3600"]
+    mem_limit: 256m
+    profiles: ["queue"]
+
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+    mem_limit: 128m
+    profiles: ["queue"]
+
+  postgres:
+    build:
+      context: ./docker/postgres
+    image: saas-isp-postgres:18-postgis-3
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-isp_saas}
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      # PostgreSQL 18 menyimpan PGDATA di subdirektori versi, jadi volume dipasang di induknya.
+      - pgdata:/var/lib/postgresql
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    mem_limit: 512m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  redis:
+    image: redis:8-alpine
+    # noeviction: data antrean tidak boleh dibuang saat memori penuh.
+    command: ["redis-server", "--maxmemory", "96mb", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "127.0.0.1:6380:6379"
+    volumes:
+      - redisdata:/data
+    mem_limit: 128m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
+  redisdata:

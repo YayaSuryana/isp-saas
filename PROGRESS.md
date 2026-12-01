@@ -4,13 +4,14 @@ Diperbarui: 2026-12-01
 
 ## Status Saat Ini
 
-**Fase: S1.3 selesai. Skema database lengkap (57 tabel, 9 kelompok) dengan model Eloquent dan factory.**
+**Fase: S1.4 selesai. Docker Compose menjadi lingkungan standar tim.**
 
 - Kerangka Laravel 13.44.1 dengan Laravel Boost sudah di-commit (`f896527`). Isinya masih bawaan: migrasi `users`, `cache`, `jobs` dan `ExampleTest`. Belum ada modul, migrasi proyek, atau tes proyek.
 - S1.1 dikerjakan di branch `sesi/s1-1-lingkungan-lokal`: `.env`/`.env.example` ke pgsql `isp_saas`, cache dan antrean ke Redis, tes memakai `isp_saas_test`, migration ekstensi PostGIS, endpoint `GET /health`.
 - S1.2 dikerjakan di branch `sesi/s1-2-kerangka-modul`: `app/Shared` (shared kernel), 9 modul di `app/Modules` dengan service provider yang terdaftar otomatis (migration dan route modul ikut dimuat), `routes/api.php`, route contoh `GET /api/{modul}/ping`, Deptrac (`deptrac.yaml`) + `ArchitectureTest`, aturan modul di `.ai/rules/`.
 - S1.3 dikerjakan di branch `sesi/s1-3-skema-database`: satu migration per tabel di `app/Modules/<Modul>/Database/Migrations` (urut FK lewat timestamp), 45 model di `app/Modules/<Modul>/Models`, factory di `database/factories/<Modul>/` (dihubungkan dengan `#[UseFactory]`), 9 tes di `tests/Feature/Schema/`. Migration bawaan Laravel dipecah per tabel ke modul Core; `App\Models\User` pindah ke `App\Modules\Core\Models\User`.
-- Sesi berikutnya: **S1.4** (Docker Compose). Rencana sudah disetujui; keputusannya ada di tabel Keputusan Sesi (D1–D3).
+- S1.4 dikerjakan di branch `sesi/s1-4-docker-compose`: `docker-compose.yml` (nginx, app php-fpm 8.4, postgres 18 + PostGIS 3 buatan sendiri, redis; worker dan scheduler di profile `queue`), `docker/` (Dockerfile app dan postgres, skrip init database, konfigurasi Nginx HTTP/HTTPS), `.env.docker.example`, `Makefile`, README Mulai cepat, perintah di `CLAUDE.md` lewat `docker compose exec app`.
+- Sesi berikutnya: lihat Rencana Sesi (Termin 1 berikutnya belum dirinci di tabel ini).
 
 ## Dokumen yang Sudah Ada
 
@@ -30,7 +31,7 @@ Diperbarui: 2026-12-01
 | S1.1 | Lingkungan lokal: PostgreSQL 18 + PostGIS, Redis, `isp_saas_test` untuk tes, `GET /health` | Selesai |
 | S1.2 | Kerangka modular monolith: `app/Shared`, 9 modul di `app/Modules`, provider otomatis, `/api/{modul}/ping`, Deptrac untuk batas modul, `.ai/rules/` | Selesai |
 | S1.3 | Skema database: migration, model, factory untuk 9 kelompok `docs/schema.md`, tes per kelompok | Selesai |
-| S1.4 | Docker Compose mulai dipakai, PostgreSQL 18 + PostGIS (dari `docs/decisions.md`); isi nilai Docker di `.env.example` | Belum mulai |
+| S1.4 | Docker Compose mulai dipakai, PostgreSQL 18 + PostGIS (dari `docs/decisions.md`); nilai Docker di `.env.docker.example` | Selesai |
 
 ## Pertanyaan Terbuka
 
@@ -61,6 +62,10 @@ Harus dijawab sebelum sesi yang membutuhkannya.
 | D1 | Nginx meneruskan `/` dan `/api/` ke aplikasi (php-fpm), masing-masing dengan blok `location` sendiri. Subpath lain (mis. GenieACS) ditambahkan di sesinya sendiri. | S1.4 (diputuskan saat S1.3) |
 | D2 | `.env.docker.example` berisi APP_KEY khusus pengembangan, ditandai tidak boleh dipakai di produksi, agar mulai cepat cukup 5 perintah. | S1.4 (diputuskan saat S1.3) |
 | D3 | Image PostGIS: `postgres:18` + `postgresql-18-postgis-3` dari repo `trixie-pgdg` (versi 3.7.0, tersedia arm64 dan amd64, sama dengan Homebrew lokal). | S1.4 (diputuskan saat S1.3) |
+| D4 | Image app memuat `pcntl` (di luar daftar awal) agar `queue:work --timeout` dan penghentian worker berjalan rapi. | S1.4 |
+| D5 | Healthcheck app memeriksa php-fpm (`/ping` lewat `cgi-fcgi`), bukan `/health`, agar nginx tetap menyala di clone baru sebelum `composer install` dan `migrate`. | S1.4 |
+| D6 | Port host postgres (5433) dan redis (6380) hanya diikat ke `127.0.0.1`, karena keduanya tanpa password di lingkungan pengembangan. | S1.4 |
+| D7 | HTTPS Nginx lewat `NGINX_HTTPS=true` dan sertifikat di `docker/nginx/certs/` (tidak di-commit). Tanpa sertifikat, nginx berhenti dengan pesan jelas. | S1.4 |
 
 ## Dokumen yang Belum Sinkron
 
@@ -78,3 +83,4 @@ Harus dijawab sebelum sesi yang membutuhkannya.
 | 2026-12-01 | S1.2 | `deptrac/deptrac` 4.7.2 ditambahkan (dev). `php artisan route:list --path=api` menampilkan 9 route ping. Pelanggaran sengaja (Billing memakai `Customer\Models\ProbeModel`) membuat `ArchitectureTest` merah; lewat `Customer\Services` hijau; pelanggaran dihapus. `php artisan test` 16 lulus. Log bersih. |
 | 2026-12-01 | S1.3 | 57 migration (50 tabel proyek + 7 tabel framework yang dipecah dari migration bawaan), 45 model, 45 factory. Trigger append-only `audit_logs` dan `wallet_transactions`, `CHECK (balance >= 0)`, trigger `tenant_id` di `radacct`/`radpostauth`, `geography(Point,4326)` + GIST. Kolom RADIUS dicocokkan dengan `schema.sql` FreeRADIUS v3.2.x. `migrate:fresh`, `migrate:reset` + `migrate`, dan `db:seed` berhasil. `php artisan test` 45 lulus. Log bersih. |
 | 2026-12-01 | S1.3 | Keputusan S1 dan S2 diterapkan di migration. Tes baru untuk keempat kolom nullable dan indeks unik `settings`. `migrate:fresh` berhasil, `php artisan test` 49 lulus. Log bersih. |
+| 2026-12-01 | S1.4 | Dari clone baru (image dibangun ulang): `docker compose up -d`, `composer install`, `migrate`, `php artisan test` 49 lulus di container (memakai `isp_saas_test`), `curl localhost:8080/health` 200 dengan PostGIS 3.7.0. Image app dan postgres arm64 native. Profile `queue` menyalakan worker dan scheduler. HTTPS diuji dengan sertifikat self-signed: HTTP 301 ke 8443, `/health` 200. Memori terpakai sekitar 255 MB (semua layanan). Log Laravel kosong; error di log postgres hanya dari tes constraint yang sengaja melanggar. Tes Homebrew tetap 49 lulus. |
