@@ -10,7 +10,7 @@ Diperbarui: 2026-12-01
 - S1.1 dikerjakan di branch `sesi/s1-1-lingkungan-lokal`: `.env`/`.env.example` ke pgsql `isp_saas`, cache dan antrean ke Redis, tes memakai `isp_saas_test`, migration ekstensi PostGIS, endpoint `GET /health`.
 - S1.2 dikerjakan di branch `sesi/s1-2-kerangka-modul`: `app/Shared` (shared kernel), 9 modul di `app/Modules` dengan service provider yang terdaftar otomatis (migration dan route modul ikut dimuat), `routes/api.php`, route contoh `GET /api/{modul}/ping`, Deptrac (`deptrac.yaml`) + `ArchitectureTest`, aturan modul di `.ai/rules/`.
 - S1.3 dikerjakan di branch `sesi/s1-3-skema-database`: satu migration per tabel di `app/Modules/<Modul>/Database/Migrations` (urut FK lewat timestamp), 45 model di `app/Modules/<Modul>/Models`, factory di `database/factories/<Modul>/` (dihubungkan dengan `#[UseFactory]`), 9 tes di `tests/Feature/Schema/`. Migration bawaan Laravel dipecah per tabel ke modul Core; `App\Models\User` pindah ke `App\Modules\Core\Models\User`.
-- Sesi berikutnya: **S1.4** (Docker Compose). Rencananya sudah dibuat, menunggu jawaban soal subpath Nginx dan APP_KEY.
+- Sesi berikutnya: **S1.4** (Docker Compose). Rencana sudah disetujui; keputusannya ada di tabel Keputusan Sesi (D1–D3).
 
 ## Dokumen yang Sudah Ada
 
@@ -58,6 +58,9 @@ Harus dijawab sebelum sesi yang membutuhkannya.
 | FK | Semua FK `RESTRICT` (tanpa cascade). Penghapusan memakai soft delete. | S1.3 |
 | S1 | Pengecualian aturan NULL: `users.branch_id`, `users.area_id`, `tickets.assigned_to`, `customer_maps.odp_id` boleh NULL (admin tanpa cabang, tiket belum ditugaskan, pelanggan belum punya ODP). | S1.3 |
 | S2 | `settings` diberi indeks unik `(tenant_id, group, key)`. | S1.3 |
+| D1 | Nginx meneruskan `/` dan `/api/` ke aplikasi (php-fpm), masing-masing dengan blok `location` sendiri. Subpath lain (mis. GenieACS) ditambahkan di sesinya sendiri. | S1.4 (diputuskan saat S1.3) |
+| D2 | `.env.docker.example` berisi APP_KEY khusus pengembangan, ditandai tidak boleh dipakai di produksi, agar mulai cepat cukup 5 perintah. | S1.4 (diputuskan saat S1.3) |
+| D3 | Image PostGIS: `postgres:18` + `postgresql-18-postgis-3` dari repo `trixie-pgdg` (versi 3.7.0, tersedia arm64 dan amd64, sama dengan Homebrew lokal). | S1.4 (diputuskan saat S1.3) |
 
 ## Dokumen yang Belum Sinkron
 
