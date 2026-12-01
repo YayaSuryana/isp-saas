@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Shared\Providers;
+
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\ServiceProvider;
+use ReflectionClass;
+
+/**
+ * Base service provider for every module in app/Modules.
+ *
+ * Loads the module's migrations from Database/Migrations and its API routes
+ * from Routes/api.php under the /api/{slug} prefix.
+ */
+abstract class ModuleServiceProvider extends ServiceProvider
+{
+    /**
+     * URL segment and route name prefix of the module, e.g. "billing".
+     */
+    abstract public function slug(): string;
+
+    public function boot(): void
+    {
+        $this->loadMigrationsFrom($this->modulePath('Database/Migrations'));
+        $this->loadApiRoutes();
+    }
+
+    public function modulePath(string $path = ''): string
+    {
+        $moduleDirectory = dirname((new ReflectionClass(static::class))->getFileName(), 2);
+
+        return $path === '' ? $moduleDirectory : $moduleDirectory.DIRECTORY_SEPARATOR.$path;
+    }
+
+    private function loadApiRoutes(): void
+    {
+        $routesFile = $this->modulePath('Routes/api.php');
+
+        if ($this->app->routesAreCached() || ! is_file($routesFile)) {
+            return;
+        }
+
+        Route::middleware('api')
+            ->prefix('api/'.$this->slug())
+            ->name($this->slug().'.')
+            ->group($routesFile);
+    }
+}

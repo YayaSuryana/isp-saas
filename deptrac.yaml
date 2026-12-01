@@ -1,0 +1,464 @@
+# Aturan batas modul (docs/_sumber/arsitektur.md, bagian Batas modul).
+# Sebuah modul hanya boleh memakai modulnya sendiri, App\Shared, dan Services modul lain.
+# Models, Http, dan bagian lain modul lain dilarang.
+# Dibuat ulang dengan pola yang sama bila modul bertambah.
+deptrac:
+  paths:
+    - ./app
+  layers:
+    - name: Shared
+      collectors:
+        - type: classLike
+          value: ^App\\Shared\\.*
+    - name: CoreModels
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Core\\Models\\.*
+    - name: CoreServices
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Core\\Services\\.*
+    - name: CoreInternal
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Core\\(?!Models\\|Services\\).*
+        - type: directory
+          value: app/Modules/Core/Routes/.*
+    - name: CustomerModels
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Customer\\Models\\.*
+    - name: CustomerServices
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Customer\\Services\\.*
+    - name: CustomerInternal
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Customer\\(?!Models\\|Services\\).*
+        - type: directory
+          value: app/Modules/Customer/Routes/.*
+    - name: BillingModels
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Billing\\Models\\.*
+    - name: BillingServices
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Billing\\Services\\.*
+    - name: BillingInternal
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Billing\\(?!Models\\|Services\\).*
+        - type: directory
+          value: app/Modules/Billing/Routes/.*
+    - name: WalletModels
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Wallet\\Models\\.*
+    - name: WalletServices
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Wallet\\Services\\.*
+    - name: WalletInternal
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Wallet\\(?!Models\\|Services\\).*
+        - type: directory
+          value: app/Modules/Wallet/Routes/.*
+    - name: NetworkModels
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Network\\Models\\.*
+    - name: NetworkServices
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Network\\Services\\.*
+    - name: NetworkInternal
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Network\\(?!Models\\|Services\\).*
+        - type: directory
+          value: app/Modules/Network/Routes/.*
+    - name: DeviceModels
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Device\\Models\\.*
+    - name: DeviceServices
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Device\\Services\\.*
+    - name: DeviceInternal
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Device\\(?!Models\\|Services\\).*
+        - type: directory
+          value: app/Modules/Device/Routes/.*
+    - name: HelpdeskModels
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Helpdesk\\Models\\.*
+    - name: HelpdeskServices
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Helpdesk\\Services\\.*
+    - name: HelpdeskInternal
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Helpdesk\\(?!Models\\|Services\\).*
+        - type: directory
+          value: app/Modules/Helpdesk/Routes/.*
+    - name: GisModels
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Gis\\Models\\.*
+    - name: GisServices
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Gis\\Services\\.*
+    - name: GisInternal
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Gis\\(?!Models\\|Services\\).*
+        - type: directory
+          value: app/Modules/Gis/Routes/.*
+    - name: ReportingModels
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Reporting\\Models\\.*
+    - name: ReportingServices
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Reporting\\Services\\.*
+    - name: ReportingInternal
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Reporting\\(?!Models\\|Services\\).*
+        - type: directory
+          value: app/Modules/Reporting/Routes/.*
+  ruleset:
+    Shared: ~
+    CoreModels:
+      - CoreServices
+      - CoreInternal
+      - Shared
+      - CustomerServices
+      - BillingServices
+      - WalletServices
+      - NetworkServices
+      - DeviceServices
+      - HelpdeskServices
+      - GisServices
+      - ReportingServices
+    CoreServices:
+      - CoreModels
+      - CoreInternal
+      - Shared
+      - CustomerServices
+      - BillingServices
+      - WalletServices
+      - NetworkServices
+      - DeviceServices
+      - HelpdeskServices
+      - GisServices
+      - ReportingServices
+    CoreInternal:
+      - CoreModels
+      - CoreServices
+      - Shared
+      - CustomerServices
+      - BillingServices
+      - WalletServices
+      - NetworkServices
+      - DeviceServices
+      - HelpdeskServices
+      - GisServices
+      - ReportingServices
+    CustomerModels:
+      - CustomerServices
+      - CustomerInternal
+      - Shared
+      - CoreServices
+      - BillingServices
+      - WalletServices
+      - NetworkServices
+      - DeviceServices
+      - HelpdeskServices
+      - GisServices
+      - ReportingServices
+    CustomerServices:
+      - CustomerModels
+      - CustomerInternal
+      - Shared
+      - CoreServices
+      - BillingServices
+      - WalletServices
+      - NetworkServices
+      - DeviceServices
+      - HelpdeskServices
+      - GisServices
+      - ReportingServices
+    CustomerInternal:
+      - CustomerModels
+      - CustomerServices
+      - Shared
+      - CoreServices
+      - BillingServices
+      - WalletServices
+      - NetworkServices
+      - DeviceServices
+      - HelpdeskServices
+      - GisServices
+      - ReportingServices
+    BillingModels:
+      - BillingServices
+      - BillingInternal
+      - Shared
+      - CoreServices
+      - CustomerServices
+      - WalletServices
+      - NetworkServices
+      - DeviceServices
+      - HelpdeskServices
+      - GisServices
+      - ReportingServices
+    BillingServices:
+      - BillingModels
+      - BillingInternal
+      - Shared
+      - CoreServices
+      - CustomerServices
+      - WalletServices
+      - NetworkServices
+      - DeviceServices
+      - HelpdeskServices
+      - GisServices
+      - ReportingServices
+    BillingInternal:
+      - BillingModels
+      - BillingServices
+      - Shared
+      - CoreServices
+      - CustomerServices
+      - WalletServices
+      - NetworkServices
+      - DeviceServices
+      - HelpdeskServices
+      - GisServices
+      - ReportingServices
+    WalletModels:
+      - WalletServices
+      - WalletInternal
+      - Shared
+      - CoreServices
+      - CustomerServices
+      - BillingServices
+      - NetworkServices
+      - DeviceServices
+      - HelpdeskServices
+      - GisServices
+      - ReportingServices
+    WalletServices:
+      - WalletModels
+      - WalletInternal
+      - Shared
+      - CoreServices
+      - CustomerServices
+      - BillingServices
+      - NetworkServices
+      - DeviceServices
+      - HelpdeskServices
+      - GisServices
+      - ReportingServices
+    WalletInternal:
+      - WalletModels
+      - WalletServices
+      - Shared
+      - CoreServices
+      - CustomerServices
+      - BillingServices
+      - NetworkServices
+      - DeviceServices
+      - HelpdeskServices
+      - GisServices
+      - ReportingServices
+    NetworkModels:
+      - NetworkServices
+      - NetworkInternal
+      - Shared
+      - CoreServices
+      - CustomerServices
+      - BillingServices
+      - WalletServices
+      - DeviceServices
+      - HelpdeskServices
+      - GisServices
+      - ReportingServices
+    NetworkServices:
+      - NetworkModels
+      - NetworkInternal
+      - Shared
+      - CoreServices
+      - CustomerServices
+      - BillingServices
+      - WalletServices
+      - DeviceServices
+      - HelpdeskServices
+      - GisServices
+      - ReportingServices
+    NetworkInternal:
+      - NetworkModels
+      - NetworkServices
+      - Shared
+      - CoreServices
+      - CustomerServices
+      - BillingServices
+      - WalletServices
+      - DeviceServices
+      - HelpdeskServices
+      - GisServices
+      - ReportingServices
+    DeviceModels:
+      - DeviceServices
+      - DeviceInternal
+      - Shared
+      - CoreServices
+      - CustomerServices
+      - BillingServices
+      - WalletServices
+      - NetworkServices
+      - HelpdeskServices
+      - GisServices
+      - ReportingServices
+    DeviceServices:
+      - DeviceModels
+      - DeviceInternal
+      - Shared
+      - CoreServices
+      - CustomerServices
+      - BillingServices
+      - WalletServices
+      - NetworkServices
+      - HelpdeskServices
+      - GisServices
+      - ReportingServices
+    DeviceInternal:
+      - DeviceModels
+      - DeviceServices
+      - Shared
+      - CoreServices
+      - CustomerServices
+      - BillingServices
+      - WalletServices
+      - NetworkServices
+      - HelpdeskServices
+      - GisServices
+      - ReportingServices
+    HelpdeskModels:
+      - HelpdeskServices
+      - HelpdeskInternal
+      - Shared
+      - CoreServices
+      - CustomerServices
+      - BillingServices
+      - WalletServices
+      - NetworkServices
+      - DeviceServices
+      - GisServices
+      - ReportingServices
+    HelpdeskServices:
+      - HelpdeskModels
+      - HelpdeskInternal
+      - Shared
+      - CoreServices
+      - CustomerServices
+      - BillingServices
+      - WalletServices
+      - NetworkServices
+      - DeviceServices
+      - GisServices
+      - ReportingServices
+    HelpdeskInternal:
+      - HelpdeskModels
+      - HelpdeskServices
+      - Shared
+      - CoreServices
+      - CustomerServices
+      - BillingServices
+      - WalletServices
+      - NetworkServices
+      - DeviceServices
+      - GisServices
+      - ReportingServices
+    GisModels:
+      - GisServices
+      - GisInternal
+      - Shared
+      - CoreServices
+      - CustomerServices
+      - BillingServices
+      - WalletServices
+      - NetworkServices
+      - DeviceServices
+      - HelpdeskServices
+      - ReportingServices
+    GisServices:
+      - GisModels
+      - GisInternal
+      - Shared
+      - CoreServices
+      - CustomerServices
+      - BillingServices
+      - WalletServices
+      - NetworkServices
+      - DeviceServices
+      - HelpdeskServices
+      - ReportingServices
+    GisInternal:
+      - GisModels
+      - GisServices
+      - Shared
+      - CoreServices
+      - CustomerServices
+      - BillingServices
+      - WalletServices
+      - NetworkServices
+      - DeviceServices
+      - HelpdeskServices
+      - ReportingServices
+    ReportingModels:
+      - ReportingServices
+      - ReportingInternal
+      - Shared
+      - CoreServices
+      - CustomerServices
+      - BillingServices
+      - WalletServices
+      - NetworkServices
+      - DeviceServices
+      - HelpdeskServices
+      - GisServices
+    ReportingServices:
+      - ReportingModels
+      - ReportingInternal
+      - Shared
+      - CoreServices
+      - CustomerServices
+      - BillingServices
+      - WalletServices
+      - NetworkServices
+      - DeviceServices
+      - HelpdeskServices
+      - GisServices
+    ReportingInternal:
+      - ReportingModels
+      - ReportingServices
+      - Shared
+      - CoreServices
+      - CustomerServices
+      - BillingServices
+      - WalletServices
+      - NetworkServices
+      - DeviceServices
+      - HelpdeskServices
+      - GisServices
