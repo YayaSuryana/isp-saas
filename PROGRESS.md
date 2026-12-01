@@ -4,12 +4,13 @@ Diperbarui: 2026-12-01
 
 ## Status Saat Ini
 
-**Fase: S1.2 selesai. Kerangka modular monolith (9 modul + shared kernel) terpasang dengan cek batas modul Deptrac.**
+**Fase: S1.3 selesai. Skema database lengkap (57 tabel, 9 kelompok) dengan model Eloquent dan factory.**
 
 - Kerangka Laravel 13.44.1 dengan Laravel Boost sudah di-commit (`f896527`). Isinya masih bawaan: migrasi `users`, `cache`, `jobs` dan `ExampleTest`. Belum ada modul, migrasi proyek, atau tes proyek.
 - S1.1 dikerjakan di branch `sesi/s1-1-lingkungan-lokal`: `.env`/`.env.example` ke pgsql `isp_saas`, cache dan antrean ke Redis, tes memakai `isp_saas_test`, migration ekstensi PostGIS, endpoint `GET /health`.
 - S1.2 dikerjakan di branch `sesi/s1-2-kerangka-modul`: `app/Shared` (shared kernel), 9 modul di `app/Modules` dengan service provider yang terdaftar otomatis (migration dan route modul ikut dimuat), `routes/api.php`, route contoh `GET /api/{modul}/ping`, Deptrac (`deptrac.yaml`) + `ArchitectureTest`, aturan modul di `.ai/rules/`.
-- Sesi berikutnya: **S1.3**. Isinya belum ditetapkan di docs.
+- S1.3 dikerjakan di branch `sesi/s1-3-skema-database`: satu migration per tabel di `app/Modules/<Modul>/Database/Migrations` (urut FK lewat timestamp), 45 model di `app/Modules/<Modul>/Models`, factory di `database/factories/<Modul>/` (dihubungkan dengan `#[UseFactory]`), 9 tes di `tests/Feature/Schema/`. Migration bawaan Laravel dipecah per tabel ke modul Core; `App\Models\User` pindah ke `App\Modules\Core\Models\User`.
+- Sesi berikutnya: **S1.4** (Docker Compose). Rencananya sudah dibuat, menunggu jawaban soal subpath Nginx dan APP_KEY.
 
 ## Dokumen yang Sudah Ada
 
@@ -28,7 +29,7 @@ Diperbarui: 2026-12-01
 |---|---|---|
 | S1.1 | Lingkungan lokal: PostgreSQL 18 + PostGIS, Redis, `isp_saas_test` untuk tes, `GET /health` | Selesai |
 | S1.2 | Kerangka modular monolith: `app/Shared`, 9 modul di `app/Modules`, provider otomatis, `/api/{modul}/ping`, Deptrac untuk batas modul, `.ai/rules/` | Selesai |
-| S1.3 | Belum ditetapkan | Belum mulai |
+| S1.3 | Skema database: migration, model, factory untuk 9 kelompok `docs/schema.md`, tes per kelompok | Selesai |
 | S1.4 | Docker Compose mulai dipakai, PostgreSQL 18 + PostGIS (dari `docs/decisions.md`); isi nilai Docker di `.env.example` | Belum mulai |
 
 ## Pertanyaan Terbuka
@@ -44,11 +45,24 @@ Harus dijawab sebelum sesi yang membutuhkannya.
 | T3 | Font angka: monospace tersendiri atau Inter `tabular-nums` | `docs/ui/design-tokens.md` | Berkas tema |
 | Q1 | Trigger `tenant_id` di `radacct`/`radpostauth` juga mencari di `vouchers`? | `docs/schema.md` | Migrasi RADIUS |
 | Q2 | Cegah username layanan sama dengan username voucher | `docs/schema.md` | Migrasi Customer dan Wallet |
-| M1 | Relasi Eloquent antar modul (misalnya model Customer `belongsTo` Tenant di Core) dilarang Deptrac. Model Tenant dipindah ke `app/Shared`, atau relasi lintas modul diganti panggilan Service? | `.ai/rules/modules.md`, `deptrac.yaml` | Migrasi dan model pertama yang merujuk tabel modul lain |
 | Q4 | Permission global (spatie teams) cukup, atau tenant boleh membuat permission sendiri? | `docs/schema.md` | Migrasi RBAC |
+
+## Keputusan Sesi
+
+| Kode | Keputusan | Sesi |
+|---|---|---|
+| M1 | Relasi Eloquent hanya di dalam satu modul. FK lintas modul tetap ada di database tanpa method relasi. `tenant()` untuk modul selain Core menyusul lewat trait di `app/Shared` (S2.1). Deptrac tidak dilonggarkan. | S1.3 |
+| NULL | Wajib: PK, FK, `name`, `code`, `username`, uang, `status`, boolean (dengan default). Boleh NULL: kolom keterangan/kontak, waktu kejadian, dan data hasil sinkronisasi. Default `balance` 0, `attempts` 0, `is_active` true. | S1.3 |
+| RBAC | Tabel spatie (mode teams, `tenant_id`) ditulis manual. Paket `spatie/laravel-permission` dan model Role/Permission menyusul di sesi RBAC. | S1.3 |
+| Rahasia | `routers.api_password` cast `encrypted`. Password layanan/voucher dan `nas.secret` teks biasa (dibaca FreeRADIUS). | S1.3 |
+| FK | Semua FK `RESTRICT` (tanpa cascade). Penghapusan memakai soft delete. | S1.3 |
+| S1 | Pengecualian aturan NULL: `users.branch_id`, `users.area_id`, `tickets.assigned_to`, `customer_maps.odp_id` boleh NULL (admin tanpa cabang, tiket belum ditugaskan, pelanggan belum punya ODP). | S1.3 |
+| S2 | `settings` diberi indeks unik `(tenant_id, group, key)`. | S1.3 |
 
 ## Dokumen yang Belum Sinkron
 
+- `docs/schema.md` tabel `nas`: `schema.sql` PostgreSQL resmi FreeRADIUS v3.2.x belum memuat `require_ma` dan `limit_proxy_state`. Kedua kolom tetap dibuat (nullable) sesuai `schema.md`. Tabel `nasreload` dari `schema.sql` tidak dibuat karena tidak ada di `schema.md`. Cocokkan lagi saat FreeRADIUS dipasang (S3.4).
+- `users.email` unik global, dibawa dari migration bawaan Laravel; `schema.md` tidak menyebutnya.
 - `docs/decisions.md`: P3 (username layanan) masih tertulis Terbuka, padahal sudah diputuskan di `docs/schema.md` keputusan 6 (unik global, tanpa realm).
 
 ## Log
@@ -59,3 +73,5 @@ Harus dijawab sebelum sesi yang membutuhkannya.
 | 2026-12-01 | Perencanaan | Semua dokumen perencanaan, `CLAUDE.md`, dan konfigurasi Boost di-commit. Kerangka Laravel 13 di-commit. Branch `sesi/s1-1-lingkungan-lokal` dibuat. |
 | 2026-12-01 | S1.1 | PostgreSQL 18 (Homebrew) + PostGIS 3.7.0 dan Redis berjalan. Database `isp_saas` dan `isp_saas_test` dibuat. `php artisan migrate` berhasil, `php artisan test` 4 lulus, `curl /health` 200 `{"database":"ok","postgis_version":"3.7.0","redis":"ok"}`. Log bersih. |
 | 2026-12-01 | S1.2 | `deptrac/deptrac` 4.7.2 ditambahkan (dev). `php artisan route:list --path=api` menampilkan 9 route ping. Pelanggaran sengaja (Billing memakai `Customer\Models\ProbeModel`) membuat `ArchitectureTest` merah; lewat `Customer\Services` hijau; pelanggaran dihapus. `php artisan test` 16 lulus. Log bersih. |
+| 2026-12-01 | S1.3 | 57 migration (50 tabel proyek + 7 tabel framework yang dipecah dari migration bawaan), 45 model, 45 factory. Trigger append-only `audit_logs` dan `wallet_transactions`, `CHECK (balance >= 0)`, trigger `tenant_id` di `radacct`/`radpostauth`, `geography(Point,4326)` + GIST. Kolom RADIUS dicocokkan dengan `schema.sql` FreeRADIUS v3.2.x. `migrate:fresh`, `migrate:reset` + `migrate`, dan `db:seed` berhasil. `php artisan test` 45 lulus. Log bersih. |
+| 2026-12-01 | S1.3 | Keputusan S1 dan S2 diterapkan di migration. Tes baru untuk keempat kolom nullable dan indeks unik `settings`. `migrate:fresh` berhasil, `php artisan test` 49 lulus. Log bersih. |
