@@ -11,7 +11,7 @@ Ringkasan keputusan proyek Sistem Manajemen ISP Terpadu. Ruang lingkup ada di `d
 | Warna tema | Warna info Bootstrap 4, atau indigo `#4338CA` dari design system | Screenshot memakai indigo; berkas tema cukup satu variabel | Terbuka (lihat P2) |
 | Username layanan | Unik secara global, atau memakai realm (`user@isp-a`) | FreeRADIUS standar mencari username tanpa `tenant_id`, sehingga username kembar antar-ISP bisa tertukar | Terbuka (lihat P3) |
 | Integrasi eksternal | Interface + FakeDriver untuk MikroTik, GenieACS, WhatsApp, payment gateway | Claude bisa membangun dan menguji tanpa perangkat asli | Final |
-| Database lokal (Mac RAM 8 GB) | PostgreSQL + PostGIS dan Redis native lewat Homebrew; Docker mulai S1.4 | Hemat RAM. Image resmi `postgis/postgis` dilaporkan masih amd64-only; `imresamu/postgis` menyediakan arm64 tetapi berstatus eksperimental | Final |
+| Database lokal (Mac RAM 8 GB) | PostgreSQL 18 + PostGIS dan Redis native lewat Homebrew; Docker Compose mulai S1.4 dengan PostgreSQL 18 + PostGIS, menjadi lingkungan standar tim | Hemat RAM. Image resmi `postgis/postgis` dilaporkan masih amd64-only; `imresamu/postgis` menyediakan arm64 tetapi berstatus eksperimental | Final |
 | GenieACS | Baru dipasang di Termin 3; sebelum itu FakeDriver | GenieACS membutuhkan MongoDB selain Node.js; MongoDB tidak ada di stack KAK dan menambah beban RAM | Final |
 | Portal Pelanggan dan App Teknisi | Fase 2 / Change Request | Tidak ada di 9 modul KAK | Final |
 

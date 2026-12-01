@@ -4,11 +4,11 @@ Diperbarui: 2026-12-01
 
 ## Status Saat Ini
 
-**Fase: dokumen perencanaan selesai dan sudah di-commit. Belum ada kode aplikasi.**
+**Fase: S1.1 selesai. Lingkungan lokal berjalan di PostgreSQL 18 + PostGIS 3.7 dan Redis.**
 
 - Kerangka Laravel 13.44.1 dengan Laravel Boost sudah di-commit (`f896527`). Isinya masih bawaan: migrasi `users`, `cache`, `jobs` dan `ExampleTest`. Belum ada modul, migrasi proyek, atau tes proyek.
-- Branch `sesi/s1-1-lingkungan-lokal` sudah dibuat dari `main`, belum ada commit di dalamnya.
-- Sesi berikutnya: **S1.1**. Isi sesi S1.1–S1.3 belum ditetapkan di docs (lihat bagian Rencana Sesi).
+- S1.1 dikerjakan di branch `sesi/s1-1-lingkungan-lokal`: `.env`/`.env.example` ke pgsql `isp_saas`, cache dan antrean ke Redis, tes memakai `isp_saas_test`, migration ekstensi PostGIS, endpoint `GET /health`.
+- Sesi berikutnya: **S1.2**. Isi S1.2–S1.3 belum ditetapkan di docs.
 
 ## Dokumen yang Sudah Ada
 
@@ -25,10 +25,10 @@ Diperbarui: 2026-12-01
 
 | Sesi | Isi | Status |
 |---|---|---|
-| S1.1 | Belum ditetapkan | Belum mulai |
+| S1.1 | Lingkungan lokal: PostgreSQL 18 + PostGIS, Redis, `isp_saas_test` untuk tes, `GET /health` | Selesai |
 | S1.2 | Belum ditetapkan | Belum mulai |
 | S1.3 | Belum ditetapkan | Belum mulai |
-| S1.4 | Docker Compose mulai dipakai (dari `docs/decisions.md`) | Belum mulai |
+| S1.4 | Docker Compose mulai dipakai, PostgreSQL 18 + PostGIS (dari `docs/decisions.md`); isi nilai Docker di `.env.example` | Belum mulai |
 
 ## Pertanyaan Terbuka
 
@@ -55,3 +55,4 @@ Harus dijawab sebelum sesi yang membutuhkannya.
 |---|---|---|
 | 2026-12-01 | Perencanaan | `scope.md`, `decisions.md`, `schema.md`, `BACKLOG.md`, `design-tokens.md` dibuat. Belum ada kode dan belum ada tes. |
 | 2026-12-01 | Perencanaan | Semua dokumen perencanaan, `CLAUDE.md`, dan konfigurasi Boost di-commit. Kerangka Laravel 13 di-commit. Branch `sesi/s1-1-lingkungan-lokal` dibuat. |
+| 2026-12-01 | S1.1 | PostgreSQL 18 (Homebrew) + PostGIS 3.7.0 dan Redis berjalan. Database `isp_saas` dan `isp_saas_test` dibuat. `php artisan migrate` berhasil, `php artisan test` 4 lulus, `curl /health` 200 `{"database":"ok","postgis_version":"3.7.0","redis":"ok"}`. Log bersih. |
