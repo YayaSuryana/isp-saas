@@ -140,7 +140,7 @@ Indeks unik `(tenant_id, name, guard_name)`. `tenant_id` NULL = role global.
 | guard_name | varchar(255) | |
 | created_at, updated_at | timestamp | |
 
-Indeks unik `(name, guard_name)`. Tanpa `tenant_id`, sesuai struktur spatie teams (lihat pertanyaan terbuka Q4).
+Indeks unik `(name, guard_name)`. Tanpa `tenant_id`, sesuai struktur spatie teams (lihat Q4, sudah diputuskan).
 
 **model_has_roles** [TAMBAHAN]
 
@@ -935,4 +935,4 @@ Ekspor massal berjalan di background worker (KAK Modul 9). Baris ini memberi tah
 
 **Q2. Username kembar antara layanan dan voucher.** Dua indeks unik terpisah tidak mencegah `internet_services.username` sama dengan `vouchers.username`. RADIUS akan mencampur kredensial keduanya. Perlu aturan bersama, misalnya prefix berbeda untuk voucher, atau satu tabel/indeks gabungan.
 
-**Q4. Permission per tenant.** Dengan spatie teams, `permissions` dan `role_has_permissions` berlaku global; isolasi tenant ada di `roles` dan tabel `model_has_*`. Ini cukup bila daftar permission ditentukan oleh kode aplikasi. Bila tenant harus bisa membuat permission sendiri, strukturnya perlu diubah.
+**Q4. Permission per tenant.** *Diputuskan (S2.3): permission global, ditentukan oleh kode aplikasi (`docs/rbac.md` bagian Nama permission). Tenant tidak membuat permission sendiri.* Dengan spatie teams, `permissions` dan `role_has_permissions` berlaku global; isolasi tenant ada di `roles` dan tabel `model_has_*`. Ini cukup bila daftar permission ditentukan oleh kode aplikasi. Bila tenant harus bisa membuat permission sendiri, strukturnya perlu diubah.

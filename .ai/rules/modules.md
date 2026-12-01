@@ -13,6 +13,8 @@ Sumber: `docs/_sumber/arsitektur.md` (Tabel 4 dan bagian Batas modul), `docs/dec
   - `Database/Migrations/`: migration tabel milik modul. Dimuat otomatis.
   - `Providers/<Modul>ServiceProvider.php`: turunan `App\Shared\Providers\ModuleServiceProvider`. Terdaftar otomatis lewat `ModulesServiceProvider`, tidak perlu ditulis di `bootstrap/providers.php`.
   - `Routes/api.php`: route modul, otomatis di bawah `/api/{slug}` dengan nama `{slug}.*`.
+  - `Routes/web.php` (opsional): route web modul dengan middleware `web`, tanpa prefix dan tanpa awalan nama.
+- Route fitur dilindungi middleware `permission:<modul>.<aksi>` (nama dari `App\Modules\Core\Rbac\RoleMatrix`, lihat `docs/rbac.md`). Model dengan kolom `branch_id` memakai `BelongsToBranch` di samping `BelongsToTenant`.
 - `routes/api.php` hanya untuk route API yang bukan milik satu modul.
 
 ## Batas modul

@@ -2,6 +2,7 @@
 
 namespace App\Shared\Providers;
 
+use App\Shared\Tenancy\BranchContext;
 use App\Shared\Tenancy\LogTenantBypassRecorder;
 use App\Shared\Tenancy\TenantAwareUserProvider;
 use App\Shared\Tenancy\TenantBypassRecorder;
@@ -15,6 +16,7 @@ class TenancyServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(TenantContext::class);
+        $this->app->scoped(BranchContext::class);
         $this->app->singletonIf(TenantBypassRecorder::class, LogTenantBypassRecorder::class);
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Billing\Models;
 
+use App\Shared\Tenancy\BelongsToBranch;
 use App\Shared\Tenancy\BelongsToTenant;
 use Database\Factories\Billing\CashAccountFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -15,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class CashAccount extends Model
 {
     /** @use HasFactory<CashAccountFactory> */
-    use BelongsToTenant, HasFactory;
+    use BelongsToBranch, BelongsToTenant, HasFactory;
 
     /**
      * Get the attributes that should be cast.

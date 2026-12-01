@@ -3,6 +3,8 @@
 namespace Tests\Feature\Tenancy;
 
 use App\Modules\Core\Models\User;
+use App\Modules\Core\Rbac\SystemRole;
+use App\Modules\Core\Services\RbacProvisioner;
 use App\Modules\Customer\Models\Customer;
 use App\Shared\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -39,7 +41,7 @@ class TenantHttpIsolationTest extends TestCase
             });
         });
 
-        $this->userA = User::factory()->create();
+        $this->userA = User::factory()->create(['branch_id' => null, 'area_id' => null]);
         $this->customerA = Customer::factory()->create(['tenant_id' => $this->userA->tenant_id]);
         $this->customerB = Customer::factory()->create();
     }
@@ -60,6 +62,10 @@ class TenantHttpIsolationTest extends TestCase
 
     public function test_changing_a_row_of_another_tenant_returns_403(): void
     {
+        $provisioner = app(RbacProvisioner::class);
+        $provisioner->provisionPlatform();
+        app(TenantContext::class)->run($this->userA->tenant_id, fn () => $this->userA->assignRole(SystemRole::Superadmin->value));
+
         $this->actingAs($this->userA)
             ->getJson("/_test/tenancy/customers/{$this->customerB->id}/rename")
             ->assertForbidden();

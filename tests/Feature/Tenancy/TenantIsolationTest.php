@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Tenancy;
 
+use App\Modules\Core\Models\Permission;
+use App\Modules\Core\Models\Role;
 use App\Modules\Core\Models\Tenant;
 use App\Modules\Core\Models\User;
 use App\Shared\Tenancy\BelongsToTenant;
@@ -29,7 +31,16 @@ class TenantIsolationTest extends TestCase
      *
      * @var list<class-string<Model>>
      */
-    private const GLOBAL_MODELS = [Tenant::class];
+    private const GLOBAL_MODELS = [Tenant::class, Permission::class];
+
+    /**
+     * Models isolated by spatie/laravel-permission teams instead of
+     * BelongsToTenant, because global roles have tenant_id NULL. Covered by
+     * tests/Feature/Rbac/RbacProvisionerTest.
+     *
+     * @var list<class-string<Model>>
+     */
+    private const SPATIE_TEAM_MODELS = [Role::class];
 
     /**
      * @return array<string, array{class-string<Model>}>
@@ -42,7 +53,7 @@ class TenantIsolationTest extends TestCase
             $module = basename(dirname($file, 2));
             $class = 'App\\Modules\\'.$module.'\\Models\\'.basename($file, '.php');
 
-            if (! in_array($class, self::GLOBAL_MODELS, true)) {
+            if (! in_array($class, [...self::GLOBAL_MODELS, ...self::SPATIE_TEAM_MODELS], true)) {
                 $models[$module.'\\'.basename($file, '.php')] = [$class];
             }
         }
