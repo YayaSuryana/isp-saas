@@ -2,6 +2,7 @@
 
 namespace App\Modules\Network\Models;
 
+use App\Shared\Tenancy\BelongsToTenant;
 use Database\Factories\Network\NasFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -18,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Nas extends Model
 {
     /** @use HasFactory<NasFactory> */
-    use HasFactory;
+    use BelongsToTenant, HasFactory;
 
     /**
      * Get the attributes that should be cast.

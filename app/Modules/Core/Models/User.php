@@ -2,6 +2,7 @@
 
 namespace App\Modules\Core\Models;
 
+use App\Shared\Tenancy\BelongsToTenant;
 use Database\Factories\Core\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -18,7 +19,7 @@ use Illuminate\Notifications\Notifiable;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use BelongsToTenant, HasFactory, Notifiable;
 
     /**
      * Get the attributes that should be cast.

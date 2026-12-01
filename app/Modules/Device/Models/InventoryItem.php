@@ -2,6 +2,7 @@
 
 namespace App\Modules\Device\Models;
 
+use App\Shared\Tenancy\BelongsToTenant;
 use Database\Factories\Device\InventoryItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -16,7 +17,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class InventoryItem extends Model
 {
     /** @use HasFactory<InventoryItemFactory> */
-    use HasFactory, SoftDeletes;
+    use BelongsToTenant, HasFactory, SoftDeletes;
 
     /**
      * Get the attributes that should be cast.

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Network\Models;
 
+use App\Shared\Tenancy\BelongsToTenant;
 use Database\Factories\Network\RadPostAuthFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -17,7 +18,15 @@ use Illuminate\Database\Eloquent\Model;
 class RadPostAuth extends Model
 {
     /** @use HasFactory<RadPostAuthFactory> */
-    use HasFactory;
+    use BelongsToTenant, HasFactory;
+
+    /**
+     * FreeRADIUS writes these rows; the radius_fill_tenant_id trigger sets tenant_id.
+     */
+    public function tenantIdFilledByDatabase(): bool
+    {
+        return true;
+    }
 
     /**
      * Get the attributes that should be cast.

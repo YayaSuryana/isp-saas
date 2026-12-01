@@ -2,6 +2,7 @@
 
 namespace App\Modules\Customer\Models;
 
+use App\Shared\Tenancy\BelongsToTenant;
 use Database\Factories\Customer\CustomerFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -15,7 +16,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Customer extends Model
 {
     /** @use HasFactory<CustomerFactory> */
-    use HasFactory, SoftDeletes;
+    use BelongsToTenant, HasFactory, SoftDeletes;
 
     /**
      * @return HasMany<InternetService, $this>

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Helpdesk\Models;
 
+use App\Shared\Tenancy\BelongsToTenant;
 use Database\Factories\Helpdesk\TicketCategoryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -15,7 +16,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class TicketCategory extends Model
 {
     /** @use HasFactory<TicketCategoryFactory> */
-    use HasFactory, SoftDeletes;
+    use BelongsToTenant, HasFactory, SoftDeletes;
 
     /**
      * @return HasMany<Ticket, $this>

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Device\Models;
 
+use App\Shared\Tenancy\BelongsToTenant;
 use Database\Factories\Device\AcsDeviceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 class AcsDevice extends Model
 {
     /** @use HasFactory<AcsDeviceFactory> */
-    use HasFactory;
+    use BelongsToTenant, HasFactory;
 
     /**
      * Get the attributes that should be cast.
