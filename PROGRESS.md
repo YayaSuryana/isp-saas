@@ -4,9 +4,10 @@ Diperbarui: 2026-12-01
 
 ## Status Saat Ini
 
-**Fase: dokumen perencanaan selesai, belum ada kode aplikasi.**
+**Fase: dokumen perencanaan selesai dan sudah di-commit. Belum ada kode aplikasi.**
 
-- Aplikasi masih skeleton Laravel 13 dengan Laravel Boost terpasang. Belum ada modul, migrasi proyek, atau tes proyek.
+- Kerangka Laravel 13.44.1 dengan Laravel Boost sudah di-commit (`f896527`). Isinya masih bawaan: migrasi `users`, `cache`, `jobs` dan `ExampleTest`. Belum ada modul, migrasi proyek, atau tes proyek.
+- Branch `sesi/s1-1-lingkungan-lokal` sudah dibuat dari `main`, belum ada commit di dalamnya.
 - Sesi berikutnya: **S1.1**. Isi sesi S1.1–S1.3 belum ditetapkan di docs (lihat bagian Rencana Sesi).
 
 ## Dokumen yang Sudah Ada
@@ -14,10 +15,10 @@ Diperbarui: 2026-12-01
 | Dokumen | Isi | Status |
 |---|---|---|
 | `docs/scope.md` | Tujuan, 9 modul KAK, 5 termin, aturan teknis MUST, di luar scope | Selesai, sudah di-commit |
-| `docs/decisions.md` | 10 keputusan arsitektur dan pertanyaan terbuka P1–P3 | Selesai, belum di-commit |
-| `docs/schema.md` | Semua tabel per modul (pengelompokan P12), tambahan bertanda [TAMBAHAN], keputusan 1–22 | Selesai, belum di-commit |
-| `docs/ui/design-tokens.md` | Font, warna, variabel `--isp-*`, rencana `public/css/isp-theme.css`, 12 komponen admin | Selesai, belum di-commit |
-| `BACKLOG.md` | Fitur ditunda (C2, C4–C7), Fase 2, dan yang ditolak (C1) | Selesai, belum di-commit |
+| `docs/decisions.md` | 10 keputusan arsitektur dan pertanyaan terbuka P1–P3 | Selesai, sudah di-commit |
+| `docs/schema.md` | Semua tabel per modul (pengelompokan P12), tambahan bertanda [TAMBAHAN], keputusan 1–22 | Selesai, sudah di-commit |
+| `docs/ui/design-tokens.md` | Font, warna, variabel `--isp-*`, rencana `public/css/isp-theme.css`, 12 komponen admin | Selesai, sudah di-commit |
+| `BACKLOG.md` | Fitur ditunda (C2, C4–C7), Fase 2, dan yang ditolak (C1) | Selesai, sudah di-commit |
 | `docs/performa.md` | Target performa terukur | Belum dibuat |
 
 ## Rencana Sesi
@@ -47,10 +48,10 @@ Harus dijawab sebelum sesi yang membutuhkannya.
 ## Dokumen yang Belum Sinkron
 
 - `docs/decisions.md`: P3 (username layanan) masih tertulis Terbuka, padahal sudah diputuskan di `docs/schema.md` keputusan 6 (unik global, tanpa realm).
-- `docs/scope.md` bagian 5: masih menyebut nama screenshot lama. Berkas di `docs/ui/` sudah diganti nama (`admin-*.png`, `customer-*.png`, `teknisi-*.png`); nama lama tercatat terhapus di git.
 
 ## Log
 
 | Tanggal | Sesi | Hasil |
 |---|---|---|
 | 2026-12-01 | Perencanaan | `scope.md`, `decisions.md`, `schema.md`, `BACKLOG.md`, `design-tokens.md` dibuat. Belum ada kode dan belum ada tes. |
+| 2026-12-01 | Perencanaan | Semua dokumen perencanaan, `CLAUDE.md`, dan konfigurasi Boost di-commit. Kerangka Laravel 13 di-commit. Branch `sesi/s1-1-lingkungan-lokal` dibuat. |
