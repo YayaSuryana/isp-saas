@@ -100,9 +100,14 @@ Format `<modul>.<aksi>`, ditentukan oleh kode aplikasi (cocok dengan permission 
 | R5 | Admin Cabang top-up | Boleh. |
 | R7 | Helpdesk reboot ONT | Boleh. |
 | R8 | Eksekutif | Lihat semua modul (baca saja) dan ekspor. |
+| R6 | Admin tertinggi | Hanya satu: Superadmin, di tingkat platform (lintas tenant, membuat tenant). Tidak ada peran admin tertinggi per tenant. Admin tertinggi di dalam satu ISP adalah Admin Cabang dengan `users.branch_id` kosong. |
+
+## Konsekuensi R6
+
+- Peran Superadmin bersifat global (`roles.tenant_id` NULL). Peran lain dibuat per tenant.
+- Akun Superadmin tetap punya `tenant_id` (kolom wajib di `users`, lihat S2) sebagai tenant asal. Akses ke tenant lain hanya lewat `withoutTenantScope` yang tercatat.
+- Hanya Superadmin yang bisa membuat tenant dan memberi peran Superadmin. Admin Cabang tidak bisa memberi peran Superadmin (catatan ²).
 
 ## Pertanyaan Terbuka
 
-| Kode | Pertanyaan | Menghambat |
-|---|---|---|
-| R6 | Superadmin. Tabel 4a menyebut Superadmin membuat tenant, jadi perannya di tingkat platform (lintas ISP). Apakah setiap tenant (ISP) juga butuh admin tertinggi sendiri yang mengelola semua cabangnya, atau peran itu cukup dipegang Admin Cabang dengan `branch_id` kosong? | Struktur peran; `roles.tenant_id` NULL untuk peran global |
+Tidak ada.

@@ -23,7 +23,7 @@ Diperbarui: 2026-12-01
 | `docs/schema.md` | Semua tabel per modul (pengelompokan P12), tambahan bertanda [TAMBAHAN], keputusan 1–22 | Selesai, sudah di-commit |
 | `docs/ui/design-tokens.md` | Font, warna, variabel `--isp-*`, rencana `public/css/isp-theme.css`, 12 komponen admin | Selesai, sudah di-commit |
 | `BACKLOG.md` | Fitur ditunda (C2, C4–C7), Fase 2, dan yang ditolak (C1) | Selesai, sudah di-commit |
-| `docs/rbac.md` | Usulan matriks RBAC: 8 peran × 9 modul, izin khusus, nama permission, prinsip luwes; R6 masih terbuka | Usulan, menunggu persetujuan |
+| `docs/rbac.md` | Usulan matriks RBAC: 8 peran × 9 modul, izin khusus, nama permission, prinsip luwes, R1–R8 diputuskan | Usulan, menunggu persetujuan akhir |
 | `docs/performa.md` | Target performa terukur | Belum dibuat |
 
 ## Rencana Sesi
@@ -100,3 +100,4 @@ Harus dijawab sebelum sesi yang membutuhkannya.
 | 2026-12-01 | S2 | Trait `BelongsToTenant` di 44 model. `TenantIsolationTest` (satu kasus per model, ditemukan otomatis dari `app/Modules/*/Models`): baca, ubah, hapus lewat query dan instance, serta buat baris untuk tenant lain, semuanya kosong/0 baris/ditolak. Trait sengaja dilepas dari `Invoice`: tes merah tepat di Invoice (`find() membaca baris tenant lain`), lalu dipasang kembali. Tes HTTP: daftar hanya tenant sendiri, binding tenant lain 404, ubah tenant lain 403, login tanpa tenant aktif berhasil. `php artisan test` 105 lulus di kontainer. `migrate:fresh --seed` berhasil. Pint dan Deptrac bersih. Log Laravel kosong. |
 | 2026-12-01 | RBAC tahap 1 | `docs/rbac.md` dibuat dari Tabel 4a/4b/4, KAK 2.2, dan screenshot admin. Sel tanpa dasar sumber ditandai `*`. Pertanyaan R1–R8 menunggu jawaban. Tanpa kode. |
 | 2026-12-01 | RBAC tahap 1 | Arahan "luwes, tidak terlalu ketat" diterapkan: semua peran internal minimal lihat semua modul, cakupan cabang per pengguna lewat `users.branch_id`, R1–R5, R7, R8 diputuskan dari prinsip itu. Batas keras (isolasi tenant, append-only, saldo ≥ 0, audit, tagihan tidak dihapus) tetap. R6 masih terbuka. |
+| 2026-12-01 | RBAC tahap 1 | R6 diputuskan: admin tertinggi hanya satu, Superadmin tingkat platform (peran global). Admin tertinggi di dalam ISP = Admin Cabang dengan `branch_id` kosong. |
