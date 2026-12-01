@@ -7,8 +7,8 @@ Ringkasan keputusan proyek Sistem Manajemen ISP Terpadu. Ruang lingkup ada di `d
 | Multi-tenancy | Satu database, kolom `tenant_id` di semua tabel (termasuk tabel RADIUS), global scope ORM dan middleware. Row-Level Security PostgreSQL opsional sebagai lapisan tambahan. Kolom `database` dihapus dari tabel `tenants`. | ADR 002 di Laporan P12 dan KAK | Final |
 | Pola arsitektur | Modular monolith: satu codebase dan satu deployable, 9 modul berbatas jelas, shared kernel, Queue Worker terpisah | ADR 001: transaksi atomik tanpa saga, cocok untuk tim kecil dan pagu Rp252 juta | Final |
 | Framework | Laravel (Eloquent) | KAK menyebut `lockForUpdate()`; Laravel sudah terpasang | Final |
-| Frontend | Blade + Bootstrap 4.x, kelas khusus berawalan `isp-` | Tidak bentrok dengan style yang sudah ada; satu berkas tema | Terbuka (lihat P1) |
-| Warna tema | Warna info Bootstrap 4, atau indigo `#4338CA` dari design system | Screenshot memakai indigo; berkas tema cukup satu variabel | Terbuka (lihat P2) |
+| Frontend | Blade + Bootstrap 4.x (4.6.2 lewat npm dan Vite, Tailwind dibuang), kelas khusus berawalan `isp-`, tema di `resources/css/isp-theme.css` | Tidak bentrok dengan style yang sudah ada; satu berkas tema | Final (P1, S2.4) |
+| Warna tema | Indigo `#4338CA` dari design system sebagai `primary` Bootstrap | Screenshot memakai indigo | Final (P2, S2.4) |
 | Username layanan | Unik secara global, atau memakai realm (`user@isp-a`) | FreeRADIUS standar mencari username tanpa `tenant_id`, sehingga username kembar antar-ISP bisa tertukar | Terbuka (lihat P3) |
 | Integrasi eksternal | Interface + FakeDriver untuk MikroTik, GenieACS, WhatsApp, payment gateway | Claude bisa membangun dan menguji tanpa perangkat asli | Final |
 | Database lokal (Mac RAM 8 GB) | Sejak S1.4 Docker Compose menjadi lingkungan standar tim, dengan PostgreSQL 18 + PostGIS dari image buatan sendiri (`postgres:18` + `postgresql-18-postgis-3`) dan `mem_limit` per layanan. Homebrew tetap boleh dipakai sebagai alternatif | Hemat RAM. Image resmi `postgis/postgis` dilaporkan masih amd64-only; `imresamu/postgis` menyediakan arm64 tetapi berstatus eksperimental. Image sendiri jalan native di arm64 dan amd64 | Final |
@@ -17,11 +17,11 @@ Ringkasan keputusan proyek Sistem Manajemen ISP Terpadu. Ruang lingkup ada di `d
 
 ## Pertanyaan Terbuka
 
-**P1. Versi Bootstrap.** Keputusan Frontend menulis "periksa versi yang terpasang". Hasil pemeriksaan: Bootstrap belum terpasang. `package.json` berisi Tailwind CSS 4 (`tailwindcss`, `@tailwindcss/vite`) dari skeleton Laravel 13. Pilihannya:
+**P1. Versi Bootstrap.** *Diputuskan S2.4: pasang Bootstrap 4.x dan buang Tailwind.* Keputusan Frontend menulis "periksa versi yang terpasang". Hasil pemeriksaan: Bootstrap belum terpasang. `package.json` berisi Tailwind CSS 4 (`tailwindcss`, `@tailwindcss/vite`) dari skeleton Laravel 13. Pilihannya:
 - pasang Bootstrap 4.x dan buang Tailwind dari `package.json` dan `vite.config.js`; atau
 - tinjau ulang pilihan Bootstrap 4.
 
-**P2. Warna tema.** Pakai warna info Bootstrap 4 atau indigo `#4338CA`? Jawaban ini mengisi satu variabel di berkas tema.
+**P2. Warna tema.** *Diputuskan S2.4: indigo `#4338CA`.* Pakai warna info Bootstrap 4 atau indigo `#4338CA`? Jawaban ini mengisi satu variabel di berkas tema.
 
 **P3. Username layanan.** Pakai username unik secara global, atau format realm (`user@isp-a`)? Jawaban ini menentukan constraint unik di tabel pelanggan dan tabel RADIUS (`radcheck`, `radreply`), serta konfigurasi FreeRADIUS. Harus dijawab sebelum skema Modul 3 dibuat.
 

@@ -9,7 +9,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Session login for the web panel. The login form and layout follow in S2.4.
+ * Session login for the web panel. The form is core::auth.login (GET /login).
  */
 class SessionController
 {
@@ -18,7 +18,7 @@ class SessionController
         $request->authenticate();
         $request->session()->regenerate();
 
-        return $request->wantsJson() ? response()->noContent() : redirect()->intended('/');
+        return $request->wantsJson() ? response()->noContent() : redirect()->intended(route('dashboard'));
     }
 
     public function destroy(Request $request): RedirectResponse|Response
@@ -28,6 +28,6 @@ class SessionController
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return $request->wantsJson() ? response()->noContent() : redirect('/');
+        return $request->wantsJson() ? response()->noContent() : redirect()->route('login');
     }
 }
