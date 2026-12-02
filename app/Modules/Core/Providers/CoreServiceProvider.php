@@ -2,14 +2,21 @@
 
 namespace App\Modules\Core\Providers;
 
+use App\Modules\Core\Http\Middleware\EnsureTenantIsAccessible;
 use App\Modules\Core\Listeners\RecordLastLogin;
+use App\Modules\Core\Models\Branch;
+use App\Modules\Core\Models\Tenant;
 use App\Modules\Core\Models\User;
-use App\Modules\Core\Rbac\SystemRole;
+use App\Modules\Core\Policies\BranchPolicy;
+use App\Modules\Core\Policies\TenantPolicy;
+use App\Modules\Core\Policies\UserPolicy;
 use App\Modules\Core\Services\AuditLogTenantBypassRecorder;
 use App\Shared\Providers\ModuleServiceProvider;
 use App\Shared\Tenancy\TenantBypassRecorder;
 use App\Shared\Tenancy\TenantContext;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Foundation\Http\Kernel as HttpKernel;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 
@@ -31,12 +38,16 @@ class CoreServiceProvider extends ModuleServiceProvider
 
         Event::listen(Login::class, RecordLastLogin::class);
 
-        Gate::define(TenantContext::BYPASS_ABILITY, function (User $user): bool {
-            return app(TenantContext::class)->run((int) $user->tenant_id, function () use ($user): bool {
-                $user->unsetRelation('roles');
+        $kernel = $this->app->make(Kernel::class);
 
-                return $user->hasRole(SystemRole::Superadmin->value);
-            });
-        });
+        if ($kernel instanceof HttpKernel) {
+            $kernel->appendMiddlewareToGroup('web', EnsureTenantIsAccessible::class);
+        }
+
+        Gate::policy(Tenant::class, TenantPolicy::class);
+        Gate::policy(Branch::class, BranchPolicy::class);
+        Gate::policy(User::class, UserPolicy::class);
+
+        Gate::define(TenantContext::BYPASS_ABILITY, fn (User $user): bool => $user->isSuperadmin());
     }
 }

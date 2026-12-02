@@ -1,6 +1,6 @@
 {{--
     Table in a panel. Slots: head (th cells), default (tbody rows),
-    actions (buttons next to the title).
+    actions (buttons next to the title), toolbar (search and filters).
 
     paginator: a LengthAwarePaginator; its count drives the empty state and
     the footer. Without a paginator, pass :empty to show the empty state.
@@ -31,6 +31,10 @@
             @endisset
         </div>
     @endif
+
+    @isset($toolbar)
+        <div class="isp-toolbar">{{ $toolbar }}</div>
+    @endisset
 
     <div class="table-responsive">
         <table @class(['table', 'isp-table', 'isp-table--ledger' => $ledger])>
