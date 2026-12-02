@@ -20,7 +20,7 @@
 - Lingkup: docs/scope.md
 - Keputusan: docs/decisions.md
 - Skema tabel: docs/schema.md
-- Tampilan: docs/ui/design-tokens.md dan screenshot di docs/ui/
+- Tampilan: docs/ui/design-tokens.md (terjemahan template.html ke Bootstrap) dan screenshot di docs/ui/ untuk isi layar
 - Sumber asli: docs/\_sumber/
 
 ## Aturan wajib
@@ -29,7 +29,7 @@
 - Wallet: pakai DB transaction + `lockForUpdate`. `wallet_transactions` hanya boleh ditambah (append-only). Saldo tidak boleh di bawah nol dan tidak ada limit kredit.
 - Setiap transaksi wallet wajib punya `idempotency_key` unik.
 - Tabel notifikasi bernama `notification_logs`, bukan `notifications`.
-- Untuk tampilan, docs/ui/design-tokens.md dan screenshot yang menentukan. Aturan itu menang atas panduan gaya antislop.
+- Untuk tampilan, docs/ui/design-tokens.md (bersumber dari template.html) yang menentukan bentuk dan warna; screenshot di docs/ui/ menentukan isi layar. Aturan itu menang atas panduan gaya antislop.
 - Jangan mengarang di luar docs. Kalau ada yang belum diputuskan, tanya saya.
 - Kerjakan satu sesi (S1.1, S1.2, dst.) per percakapan. Jangan loncat ke sesi berikutnya.
 

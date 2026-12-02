@@ -6,7 +6,7 @@
         empty-title="Tidak ada cabang" :empty-text="$search !== '' ? 'Tidak ada cabang dengan nama atau kode itu.' : 'Tambahkan cabang pertama untuk mulai membagi area dan pengguna.'">
         <x-slot:actions>
             @can('create', App\Modules\Core\Models\Branch::class)
-                <a href="{{ route('settings.branches.create') }}" class="btn btn-primary"><x-isp.icon name="add" class="mr-1" />Tambah cabang</a>
+                <a href="{{ route('settings.branches.create') }}" class="btn btn-primary"><x-isp.icon name="add" />Tambah cabang</a>
             @endcan
         </x-slot:actions>
         <x-slot:toolbar>
@@ -25,7 +25,7 @@
         @foreach ($branches as $branch)
             <tr>
                 <td>
-                    {{ $branch->name }}
+                    <span class="isp-table__name">{{ $branch->name }}</span>
                     @if ($branch->is_main)
                         <x-isp.badge status="info">Utama</x-isp.badge>
                     @endif
@@ -47,14 +47,16 @@
                         <x-isp.badge>Nonaktif</x-isp.badge>
                     @endif
                 </td>
-                <td class="text-right text-nowrap">
+                <td class="text-right">
+                    <div class="isp-row-actions">
                     @can('update', $branch)
-                        <a href="{{ route('settings.branches.edit', $branch) }}" class="isp-table__action">Ubah<span class="sr-only"> {{ $branch->name }}</span></a>
+                        <x-isp.icon-link :href="route('settings.branches.edit', $branch)" icon="edit" :label="'Ubah '.$branch->name" />
                     @endcan
                     @can('delete', $branch)
                         <x-isp.confirm-delete :id="'delete-branch-'.$branch->id" :name="$branch->name"
                             :action="route('settings.branches.destroy', $branch)" title="Hapus cabang?" />
                     @endcan
+                    </div>
                 </td>
             </tr>
         @endforeach

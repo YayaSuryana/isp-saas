@@ -1,11 +1,10 @@
 /*
  * Compiled Bootstrap 4 as shipped, overridden by isp-theme.css.
- * Fonts are self-hosted (fontsource, latin subset) and bundled by Vite.
+ * DM Sans is self-hosted (fontsource, latin subset) and bundled by Vite.
  */
 @import 'bootstrap/dist/css/bootstrap.css';
-@import '@fontsource/inter/latin-400.css';
-@import '@fontsource/inter/latin-500.css';
-@import '@fontsource/inter/latin-600.css';
-@import '@fontsource/plus-jakarta-sans/latin-600.css';
-@import '@fontsource/plus-jakarta-sans/latin-700.css';
+@import '@fontsource/dm-sans/latin-400.css';
+@import '@fontsource/dm-sans/latin-500.css';
+@import '@fontsource/dm-sans/latin-600.css';
+@import '@fontsource/dm-sans/latin-700.css';
 @import './isp-theme.css';

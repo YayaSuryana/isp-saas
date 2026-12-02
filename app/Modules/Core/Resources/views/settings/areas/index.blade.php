@@ -6,7 +6,7 @@
         empty-title="Tidak ada area" :empty-text="$branchId ? 'Cabang ini belum punya area.' : 'Tambahkan area pertama untuk memetakan wilayah layanan.'">
         <x-slot:actions>
             @can('core.create')
-                <a href="{{ route('settings.areas.create', array_filter(['branch' => $branchId])) }}" class="btn btn-primary"><x-isp.icon name="add" class="mr-1" />Tambah area</a>
+                <a href="{{ route('settings.areas.create', array_filter(['branch' => $branchId])) }}" class="btn btn-primary"><x-isp.icon name="add" />Tambah area</a>
             @endcan
         </x-slot:actions>
         @if ($branches->count() > 1)
@@ -39,7 +39,7 @@
                     @if ($depth > 0)
                         <span class="isp-tree-cell__branch" aria-hidden="true">└</span><span class="sr-only">Sub-area tingkat {{ $depth }}:</span>
                     @endif
-                    {{ $area->name }}
+                    <span class="isp-table__name">{{ $area->name }}</span>
                     <span class="isp-table__sub isp-num">{{ $area->code }}</span>
                 </td>
                 <td>{{ $area->branch?->name ?? '–' }}</td>
@@ -51,14 +51,16 @@
                         <x-isp.badge>Nonaktif</x-isp.badge>
                     @endif
                 </td>
-                <td class="text-right text-nowrap">
+                <td class="text-right">
+                    <div class="isp-row-actions">
                     @can('core.update')
-                        <a href="{{ route('settings.areas.edit', $area) }}" class="isp-table__action">Ubah<span class="sr-only"> {{ $area->name }}</span></a>
+                        <x-isp.icon-link :href="route('settings.areas.edit', $area)" icon="edit" :label="'Ubah '.$area->name" />
                     @endcan
                     @can('core.delete')
                         <x-isp.confirm-delete :id="'delete-area-'.$area->id" :name="$area->name"
                             :action="route('settings.areas.destroy', $area)" title="Hapus area?" />
                     @endcan
+                    </div>
                 </td>
             </tr>
         @endforeach

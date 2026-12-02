@@ -6,7 +6,7 @@
         empty-title="Tidak ada tenant" :empty-text="$search !== '' ? 'Tidak ada tenant dengan nama itu.' : 'Belum ada ISP yang terdaftar.'">
         <x-slot:actions>
             @can('create', App\Modules\Core\Models\Tenant::class)
-                <a href="{{ route('settings.tenants.create') }}" class="btn btn-primary"><x-isp.icon name="add" class="mr-1" />Tambah tenant</a>
+                <a href="{{ route('settings.tenants.create') }}" class="btn btn-primary"><x-isp.icon name="add" />Tambah tenant</a>
             @endcan
         </x-slot:actions>
         <x-slot:toolbar>
@@ -25,7 +25,7 @@
         @foreach ($tenants as $tenant)
             <tr>
                 <td>
-                    {{ $tenant->name }}
+                    <span class="isp-table__name">{{ $tenant->name }}</span>
                     @if ($tenant->domain)
                         <span class="isp-table__sub">{{ $tenant->domain }}</span>
                     @endif
@@ -43,15 +43,17 @@
                         <x-isp.badge status="success">Aktif</x-isp.badge>
                     @endif
                 </td>
-                <td class="text-right text-nowrap">
+                <td class="text-right">
+                    <div class="isp-row-actions">
                     @can('update', $tenant)
-                        <a href="{{ route('settings.tenants.edit', $tenant) }}" class="isp-table__action">Ubah<span class="sr-only"> {{ $tenant->name }}</span></a>
+                        <x-isp.icon-link :href="route('settings.tenants.edit', $tenant)" icon="edit" :label="'Ubah '.$tenant->name" />
                     @endcan
                     @can('delete', $tenant)
                         <x-isp.confirm-delete :id="'delete-tenant-'.$tenant->id" :name="$tenant->name"
                             :action="route('settings.tenants.destroy', $tenant)" title="Hapus tenant?"
                             text="Semua pengguna tenant ini tidak bisa masuk lagi. Datanya tetap tersimpan." />
                     @endcan
+                    </div>
                 </td>
             </tr>
         @endforeach

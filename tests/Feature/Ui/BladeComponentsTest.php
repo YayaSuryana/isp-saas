@@ -119,4 +119,30 @@ class BladeComponentsTest extends TestCase
             ->assertSee('name="_method" value="DELETE"', false)
             ->assertSeeText('Cabang Garut');
     }
+
+    public function test_stat_card_tone_colours_the_icon_tile(): void
+    {
+        $this->blade('<x-isp.stat-card label="Tagihan" icon="warning" tone="danger" />')
+            ->assertSee('isp-tile isp-tile--danger', false);
+
+        $this->blade('<x-isp.stat-card label="Pendapatan" icon="payments" />')
+            ->assertSee('class="isp-tile"', false);
+    }
+
+    public function test_icon_link_has_a_text_label(): void
+    {
+        $this->blade('<x-isp.icon-link href="/settings/branches/1/edit" icon="edit" label="Ubah Cabang Garut" />')
+            ->assertSee('href="/settings/branches/1/edit"', false)
+            ->assertSee('title="Ubah Cabang Garut"', false)
+            ->assertSee('<span class="sr-only">Ubah Cabang Garut</span>', false);
+    }
+
+    public function test_shortcut_links_to_its_screen_with_the_figure(): void
+    {
+        $this->blade('<x-isp.shortcut href="/settings/areas" label="Area layanan" value="12" icon="location_on" tone="warning" />')
+            ->assertSee('href="/settings/areas"', false)
+            ->assertSee('isp-tile--warning', false)
+            ->assertSeeText('Area layanan')
+            ->assertSeeText('12');
+    }
 }

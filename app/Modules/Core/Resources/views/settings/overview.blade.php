@@ -31,8 +31,8 @@
             <dd class="isp-num">{{ $branchCount }}</dd>
             <dt>Area</dt>
             <dd class="isp-num">{{ $areaCount }}</dd>
-            <dt>Pengguna</dt>
-            <dd class="isp-num">{{ $userCount }}</dd>
+            <dt>Pengguna aktif</dt>
+            <dd class="isp-num">{{ $activeUserCount }}</dd>
         </dl>
     </section>
 </x-layouts.admin>

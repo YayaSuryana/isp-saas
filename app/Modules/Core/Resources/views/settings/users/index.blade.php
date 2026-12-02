@@ -7,7 +7,7 @@
         empty-title="Tidak ada pengguna" :empty-text="$search !== '' ? 'Tidak ada pengguna dengan nama atau email itu.' : 'Belum ada pengguna.'">
         <x-slot:actions>
             @can('core.create')
-                <a href="{{ route('settings.users.create') }}" class="btn btn-primary"><x-isp.icon name="add" class="mr-1" />Tambah pengguna</a>
+                <a href="{{ route('settings.users.create') }}" class="btn btn-primary"><x-isp.icon name="add" />Tambah pengguna</a>
             @endcan
         </x-slot:actions>
         <x-slot:toolbar>
@@ -25,7 +25,7 @@
         @foreach ($users as $user)
             <tr>
                 <td>
-                    {{ $user->name }}
+                    <span class="isp-table__name">{{ $user->name }}</span>
                     <span class="isp-table__sub">{{ $user->email }}</span>
                 </td>
                 <td>{{ $user->roles->map(fn ($role) => RoleAssignment::label($role))->implode(', ') ?: '–' }}</td>
@@ -43,19 +43,23 @@
                         <x-isp.badge>Nonaktif</x-isp.badge>
                     @endif
                 </td>
-                <td class="text-right text-nowrap">
+                <td class="text-right">
+                    <div class="isp-row-actions">
                     @can('update', $user)
-                        <a href="{{ route('settings.users.edit', $user) }}" class="isp-table__action">Ubah<span class="sr-only"> {{ $user->name }}</span></a>
+                        <x-isp.icon-link :href="route('settings.users.edit', $user)" icon="edit" :label="'Ubah '.$user->name" />
                     @endcan
                     @can('changeStatus', $user)
-                        <form method="POST" action="{{ route($user->is_active ? 'settings.users.deactivate' : 'settings.users.activate', $user) }}" class="d-inline">
+                        <form method="POST" action="{{ route($user->is_active ? 'settings.users.deactivate' : 'settings.users.activate', $user) }}">
                             @csrf
                             @method('PATCH')
-                            <button type="submit" @class(['btn', 'btn-link', 'p-0', 'isp-table__action', 'text-danger' => $user->is_active])>
-                                {{ $user->is_active ? 'Nonaktifkan' : 'Aktifkan' }}<span class="sr-only"> {{ $user->name }}</span>
+                            @php($statusLabel = $user->is_active ? 'Nonaktifkan' : 'Aktifkan')
+                            <button type="submit" @class(['isp-icon-btn', 'isp-icon-btn--danger' => $user->is_active, 'isp-icon-btn--success' => ! $user->is_active]) title="{{ $statusLabel }}">
+                                <x-isp.icon :name="$user->is_active ? 'person_off' : 'how_to_reg'" />
+                                <span class="sr-only">{{ $statusLabel }} {{ $user->name }}</span>
                             </button>
                         </form>
                     @endcan
+                    </div>
                 </td>
             </tr>
         @endforeach

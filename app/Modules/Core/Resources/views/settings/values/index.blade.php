@@ -6,7 +6,7 @@
         empty-title="Tidak ada parameter" :empty-text="$group !== '' ? 'Grup ini belum punya parameter.' : 'Belum ada parameter yang disimpan.'">
         <x-slot:actions>
             @can('core.create')
-                <a href="{{ route('settings.values.create') }}" class="btn btn-primary"><x-isp.icon name="add" class="mr-1" />Tambah parameter</a>
+                <a href="{{ route('settings.values.create') }}" class="btn btn-primary"><x-isp.icon name="add" />Tambah parameter</a>
             @endcan
         </x-slot:actions>
         @if ($groups->count() > 1)
@@ -47,15 +47,17 @@
                 </td>
                 <td>{{ App\Modules\Core\Http\Requests\SettingRequest::TYPES[$setting->type] ?? $setting->type }}</td>
                 <td>{{ $setting->is_public ? 'Ya' : 'Tidak' }}</td>
-                <td class="text-right text-nowrap">
+                <td class="text-right">
+                    <div class="isp-row-actions">
                     @can('core.update')
-                        <a href="{{ route('settings.values.edit', $setting) }}" class="isp-table__action">Ubah<span class="sr-only"> {{ $setting->group }}.{{ $setting->key }}</span></a>
+                        <x-isp.icon-link :href="route('settings.values.edit', $setting)" icon="edit" :label="'Ubah '.$setting->group.'.'.$setting->key" />
                     @endcan
                     @can('core.delete')
                         <x-isp.confirm-delete :id="'delete-setting-'.$setting->id" :name="$setting->group.'.'.$setting->key"
                             :action="route('settings.values.destroy', $setting)" title="Hapus parameter?"
                             text="Parameter ini dihapus permanen. Bagian aplikasi yang membacanya kembali memakai nilai bawaan." />
                     @endcan
+                    </div>
                 </td>
             </tr>
         @endforeach

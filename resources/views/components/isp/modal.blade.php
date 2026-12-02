@@ -5,7 +5,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 @if ($icon)
-                    <span class="isp-modal__icon"><x-isp.icon :name="$icon" /></span>
+                    <span class="isp-tile isp-modal__icon"><x-isp.icon :name="$icon" /></span>
                 @endif
                 <div class="mr-auto">
                     <h2 class="modal-title" id="{{ $id }}-title">{{ $title }}</h2>
