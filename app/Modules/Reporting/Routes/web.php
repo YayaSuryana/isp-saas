@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Reporting\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 
-Route::view('dashboard', 'reporting::dashboard')->middleware('auth')->name('dashboard');
+Route::get('dashboard', DashboardController::class)->middleware('auth')->name('dashboard');

@@ -1,6 +1,7 @@
 <x-layouts.guest title="Masuk">
     <div class="isp-auth__card">
         <div class="isp-auth__brand">
+            <span class="isp-sidebar__mark"><x-isp.icon name="lan" /></span>
             <span class="isp-sidebar__name">ISP Core</span>
         </div>
 
@@ -37,7 +38,7 @@
                 <label class="custom-control-label" for="remember">Ingat saya</label>
             </div>
 
-            <button type="submit" class="btn btn-primary btn-block">Masuk</button>
+            <button type="submit" class="btn btn-primary btn-block mt-4">Masuk</button>
         </form>
     </div>
 </x-layouts.guest>

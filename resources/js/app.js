@@ -63,3 +63,11 @@ document.querySelectorAll('select[data-isp-filter-by]').forEach((select) => {
     source.addEventListener('change', apply);
     apply();
 });
+
+/**
+ * A filter select with data-isp-autosubmit sends its form on change, so a
+ * table filter needs no extra button (a <noscript> button covers no-JS).
+ */
+document.querySelectorAll('select[data-isp-autosubmit]').forEach((select) => {
+    select.addEventListener('change', () => select.form?.submit());
+});

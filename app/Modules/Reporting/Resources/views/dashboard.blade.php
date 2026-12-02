@@ -1,4 +1,8 @@
-{{-- Empty dashboard (S2.4). Cards and table show data once the Billing and Wallet modules exist. --}}
+{{--
+    Dashboard. Stat cards and the transaction table stay empty until the
+    Billing and Wallet modules record data. Shortcuts show Core counts for
+    users who may open Settings.
+--}}
 <x-layouts.admin title="Dashboard">
     <x-isp.page-header
         title="Dashboard"
@@ -9,15 +13,32 @@
             <x-isp.stat-card label="Total Pendapatan Bulan Ini" icon="payments" />
         </div>
         <div class="col-sm-6 col-xl-3 mb-4">
-            <x-isp.stat-card label="Tagihan Belum Lunas" icon="warning" />
+            <x-isp.stat-card label="Tagihan Belum Lunas" icon="warning" tone="danger" />
         </div>
         <div class="col-sm-6 col-xl-3 mb-4">
-            <x-isp.stat-card label="Saldo Mengendap Reseller" icon="account_balance_wallet" />
+            <x-isp.stat-card label="Saldo Mengendap Reseller" icon="account_balance_wallet" tone="warning" />
         </div>
         <div class="col-sm-6 col-xl-3 mb-4">
-            <x-isp.stat-card label="Kolektibilitas Tagihan" icon="fact_check" />
+            <x-isp.stat-card label="Kolektibilitas Tagihan" icon="fact_check" tone="success" />
         </div>
     </div>
+
+    @if ($core !== null)
+        <section class="mb-4" aria-labelledby="dashboard-core-heading">
+            <h2 class="isp-section-title" id="dashboard-core-heading">Data ISP</h2>
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <x-isp.shortcut :href="route('settings.branches.index')" label="Cabang" :value="number_format($core['branches'], 0, ',', '.')" icon="store" tone="info" />
+                </div>
+                <div class="col-md-4 mb-3">
+                    <x-isp.shortcut :href="route('settings.areas.index')" label="Area layanan" :value="number_format($core['areas'], 0, ',', '.')" icon="location_on" tone="warning" />
+                </div>
+                <div class="col-md-4 mb-3">
+                    <x-isp.shortcut :href="route('settings.users.index')" label="Pengguna aktif" :value="number_format($core['activeUsers'], 0, ',', '.')" icon="group" tone="success" />
+                </div>
+            </div>
+        </section>
+    @endif
 
     <x-isp.table
         title="Aktivitas Transaksi Masuk Terkini"

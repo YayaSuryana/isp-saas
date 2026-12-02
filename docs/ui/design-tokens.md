@@ -1,132 +1,100 @@
 # Design Tokens: Panel Admin ISP Core
 
-Sumber:
-- `docs/ui/design-system.png`: font, empat warna inti, contoh tombol, input, navigasi, dan icon button.
-- `docs/ui/admin-dashboard.png`, `admin-kasir.png`, `admin-wallet.png`: warna yang benar-benar dipakai di layar. Kode hex warna ini diambil dari piksel screenshot, jadi bisa meleset 1–2 digit dari nilai desain aslinya.
+Status: **berlaku sejak S2.6 (2026-12-02).** Menggantikan versi sebelumnya yang bersumber dari `design-system.png` dan screenshot `admin-*.png` (keputusan UI-H di PROGRESS.md).
 
-Dokumen ini hanya rencana. Belum ada kode CSS.
+Sumber:
+- `template.html` di root proyek: dasbor contoh "MedCare" (Tailwind). Yang diambil hanya bahasa visualnya: warna, font, radius, bentuk kartu, sidebar, topbar, tombol, tabel, badge, dialog. Isi rumah sakitnya tidak dipakai.
+- Diterjemahkan ke Bootstrap 4.6.2 dan kelas `isp-` (UI-I) di `resources/css/isp-theme.css`. Tailwind tidak dipasang.
+- Screenshot `docs/ui/admin-*.png` tetap dipakai sebagai acuan **isi** layar (kolom tabel, kartu statistik, modal kasir), tidak lagi untuk warna atau bentuk.
 
 ## 1. Font
 
 | Peran | Font | Dipakai untuk |
 |---|---|---|
-| Headline | Plus Jakarta Sans | Judul halaman ("Dashboard", "Manajemen Deposit"), judul kartu dan modal, angka besar di kartu statistik |
-| Body | Inter | Teks paragraf, isi tabel, isi form |
-| Label | Inter | Label form, header tabel, label tombol, teks badge |
+| Semua teks | DM Sans 400, 500, 600, 700 | Judul (700), menu dan label (500–600), isi tabel dan form (400) |
 
-- Font di-host sendiri di `public/fonts/`, bukan dari Google Fonts, agar tidak ada permintaan ke pihak ketiga dari panel admin.
-- Screenshot juga memakai font monospace untuk waktu, nomor invoice, ID transaksi, dan nominal (`10:42:18 WIB`, `INV-2024-09821`, `Rp 499.500`). Font ini **tidak ada di design system**. Lihat pertanyaan T3.
+- Di-host sendiri lewat `@fontsource/dm-sans` (subset latin), dibundel Vite di `resources/css/app.css`. Tidak memakai Google Fonts CDN (UI-J).
+- Angka sejajar memakai `font-variant-numeric: tabular-nums` (kelas `isp-num`), tanpa font monospace.
 
 ## 2. Warna
 
-### Warna inti (dari `design-system.png`)
+### Warna inti
 
-| Nama | Kode | Variabel CSS | Peran di layar admin |
+| Token template | Kode | Variabel CSS | Peran |
 |---|---|---|---|
-| Primary | `#1E293B` | `--isp-primary` | Teks utama, tombol gelap ("Tutup Buku Bulanan"), ikon aktif di navigasi |
-| Secondary | `#4338CA` | `--isp-secondary` | Aksi utama ("New Provisioning", "Buka Kasir Kas", "Top Up Saldo Agen"), link, menu aktif, grafik FTTH |
-| Tertiary | `#0D9488` | `--isp-tertiary` | Belum dipakai di 3 layar admin. Di design system muncul di icon button edit |
-| Neutral | `#64748B` | `--isp-neutral` | Teks sekunder, ikon, garis |
+| primary | `#FF7214` | `--isp-primary` | Kotak brand di sidebar, garis hover kartu dan tombol outline, cincin fokus input |
+| primary/10 | `#FFF1E8` | `--isp-primary-soft` | Latar ikon, hover tombol ikon dan paginasi, avatar inisial |
+| — | `#C2410C` | `--isp-primary-strong` | Tombol utama, teks tautan, halaman aktif paginasi, centang checkbox (UI-K) |
+| alert-dark | `#9A3412` | `--isp-primary-strong-hover` | Hover tombol utama dan tautan |
+| foreground | `#080C1A` | `--isp-text` | Teks utama, tab Settings aktif |
+| secondary | `#6A7686` | `--isp-text-muted` | Teks sekunder, ikon menu, header tabel (4,6:1 di atas putih) |
+| muted | `#EFF2F7` | `--isp-muted` | Menu aktif, kolom pencarian topbar, tombol Batal di dialog |
+| muted/30 | `#FAFBFD` | `--isp-body-bg` | Latar area konten |
+| border | `#F3F4F3` | `--isp-border` | Garis kartu, tabel, sidebar, topbar |
+| gray-200 | `#E5E7EB` | `--isp-border-medium` | Garis tombol outline, kartu pintasan, paginasi |
+| — | `#8B95A3` | `--isp-border-strong` | Garis input, select, checkbox |
 
-Design system menampilkan skala 10 tingkat untuk tiap warna, tetapi tanpa kode hex. Skala itu perlu diambil dari berkas desain sumber (Figma) sebelum ditulis ke CSS. Sampai saat itu, hanya tingkat yang terukur di screenshot yang dipakai (tabel berikut).
+Penyimpangan dari template, semuanya karena kontras:
+- Teks putih di atas `#FF7214` hanya ±2,7:1. Tombol utama dan tautan memakai `#C2410C` (±5,2:1). `#FF7214` tetap dipakai untuk elemen tanpa teks.
+- `--primary-hover` template bernilai biru `#0E4BD9`, dianggap salah ketik dan tidak dipakai.
+- Garis input di template (`#F3F4F3`) hampir tidak terlihat (±1,1:1). Input memakai `#8B95A3` (3:1, WCAG 1.4.11).
+- Tombol hapus memakai `#991B1B` (error-dark), bukan `#ED6B60` (error), agar teks putihnya terbaca.
 
-### Warna turunan (terukur dari screenshot admin)
+### Warna status
 
-| Variabel CSS | Kode | Dipakai untuk |
-|---|---|---|
-| `--isp-body-bg` | `#F8F9FF` | Latar halaman |
-| `--isp-surface` | `#FFFFFF` | Kartu, tabel, modal |
-| `--isp-border` | `#E2E8F0` | Garis kartu dan tabel |
-| `--isp-border-strong` | `#C5C6CD` | Garis input dan tombol outline |
-| `--isp-secondary-soft` | `#DCE9FF` | Latar menu sidebar aktif |
-| `--isp-secondary-subtle` | `#EFF4FF` | Latar kotak ringkasan di modal kasir, filter aktif |
-| `--isp-text` | `#0B1C30` | Teks utama (lebih gelap dari Primary, lihat T1) |
-| `--isp-text-muted` | `#45474C` | Teks sekunder, deskripsi halaman |
-
-### Warna status (terukur dari screenshot, tidak ada di design system)
-
-| Status | Teks | Latar | Garis | Contoh di layar |
-|---|---|---|---|---|
-| Success | `--isp-success` `#047857` | `--isp-success-bg` `#ECFDF5` | `#6EE7B7` | Badge "Berhasil", "Settled", "Paid (Lunas)", "Aktif" |
-| Danger | `--isp-danger` `#BA1A1A` | `--isp-danger-bg` `#FEF2F2` | `#FCA5A5` | "Overdue", kartu "Tagihan PENTING", "Saldo Rendah", nominal debit |
-| Warning | `--isp-warning` `#F59E0B` | `--isp-warning-bg` `#FFFBEB` | `#FDE68A` | Aging "Grace 3–7 hari", badge "Kasir Kas Tunai" |
-| Info | `--isp-info` `#0EA5E9` | `--isp-info-bg` `#EFF6FF` | | Grafik "Dedicated Corporate B2B", badge "Unpaid" |
-
-Teks warning `#F59E0B` di atas latar terang kontrasnya di bawah 3:1. Untuk teks badge warning perlu tingkat yang lebih gelap dari skala amber; nilainya ditetapkan bersama skala warna (lihat T2).
-
-## 3. Rencana `public/css/isp-theme.css`
-
-Satu berkas, dimuat **setelah** `bootstrap.min.css`. File Bootstrap tidak diubah.
-
-**Batasan Bootstrap 4 yang menentukan rencana ini:** Bootstrap 4 menyediakan variabel CSS (`--primary`, `--success`, dan seterusnya) hanya untuk dibaca. Komponen seperti `.btn-primary` dan `.badge-success` sudah dikompilasi dengan kode hex dari Sass. Mengganti `--primary` saja tidak mengubah warna tombol. Karena itu berkas tema harus menulis ulang selector komponen yang dipakai.
-
-Isi berkas, berurutan:
-
-1. **Font**: `@font-face` untuk Plus Jakarta Sans dan Inter dari `public/fonts/`.
-2. **Token**: semua variabel `--isp-*` di `:root` (bagian 2).
-3. **Variabel Bootstrap**: `--primary`, `--secondary`, `--success`, `--danger`, `--warning`, `--info`, `--dark`, `--font-family-sans-serif` di `:root` diarahkan ke `--isp-*`, untuk kode yang membaca variabel tersebut.
-4. **Timpa komponen Bootstrap** yang dipakai di layar admin, memakai `var(--isp-*)`:
-   - `body`, `h1`–`h6` (font dan warna teks);
-   - `.btn-primary`, `.btn-dark`, `.btn-outline-secondary`, `.btn-danger`, termasuk `:hover`, `:focus`, `:active`, `:disabled`;
-   - `.badge-success`, `.badge-danger`, `.badge-warning`, `.badge-info`;
-   - `.text-*`, `.bg-*`, `.border-*` untuk warna di atas;
-   - `.form-control:focus`, `.custom-select`, `.custom-control-input:checked`;
-   - `.table`, `.modal-content`, `.card`, `.page-link`, `.nav-link.active`.
-5. **Kelas khusus `isp-`** untuk komponen yang tidak ada di Bootstrap (bagian 4).
-
-Pemetaan warna ke Bootstrap 4:
-
-| Bootstrap 4 | Token | Alasan |
-|---|---|---|
-| `primary` | `--isp-secondary` (indigo) | Di semua screenshot, tombol aksi utama berwarna indigo |
-| `dark` | `--isp-primary` (slate) | Tombol gelap dan teks utama |
-| `secondary` | `--isp-neutral` | Di Bootstrap, `secondary` berarti tombol abu-abu netral, bukan warna merek |
-| `success`, `danger`, `warning`, `info` | `--isp-success`, `--isp-danger`, `--isp-warning`, `--isp-info` | Dari tabel warna status |
-| `light` | `--isp-body-bg` | Latar halaman |
-
-Nama "Primary" di design system dan `primary` di Bootstrap menunjuk warna berbeda. Di kode, selalu pakai nama token `--isp-*`; nama Bootstrap hanya dipakai lewat kelas bawaannya.
-
-## 4. Komponen Berulang di Layar Admin
-
-| Komponen | Kelas | Layar | Isi |
+| Status | Latar | Teks | Dipakai untuk |
 |---|---|---|---|
-| Kerangka aplikasi | `isp-sidebar`, `isp-topbar` | Ketiganya | Sidebar: logo, tombol "New Provisioning", menu (Dashboard, Customers, Services, Billing, Tickets, Network GIS, Settings), menu bawah (Help Desk, System Status). Topbar: pencarian, notifikasi, avatar dan peran pengguna |
-| Header halaman | `isp-page-header` | Ketiganya | Judul, deskripsi satu baris, tombol aksi di kanan (periode, ekspor, aksi utama) |
-| Kartu statistik | `isp-stat-card` | Dashboard, Kasir, Wallet | Label, ikon, angka besar, teks kecil di bawah. Varian `isp-stat-card--alert` (garis dan latar merah, badge "PENTING"). Baris "vs bulan lalu" opsional |
-| Tabel transaksi | `isp-table` | Dashboard, Kasir, Wallet | Header huruf kapital kecil; kolom waktu dan ID memakai font angka; nama pelanggan dengan kode (`CUST-xxxxx`) di bawahnya; nominal rata kanan; badge status; aksi teks ("Kwitansi", "Bayar di Kasir"). Footer: ringkasan jumlah dan paginasi |
-| Tabel ledger | `isp-table isp-table--ledger` | Wallet | Turunan tabel transaksi: ikon arah masuk/keluar, nominal +hijau / −merah, kolom running balance (`wallet_transactions.balance_after`) |
-| Badge status | `isp-badge` + `isp-badge--success`, `--danger`, `--warning`, `--info` | Ketiganya | Berhasil, Settled, Paid, Aktif, Overdue, Unpaid, Saldo Rendah, PENTING |
-| Badge metode bayar | `isp-badge isp-badge--method` | Dashboard | BCA Virtual Account, QRIS, Mandiri Auto-Debit, Kasir Kas Tunai |
-| Modal kasir | `isp-modal-kasir` | Kasir | Header: ikon, judul, nomor invoice dan pelanggan. Kotak ringkasan: total belum dibayar, badge terlambat, jatuh tempo. Input nominal dengan prefix "Rp" dan tombol nominal cepat. Pilihan metode bayar. Nomor referensi kasir. Catatan kasir. Kotak centang kirim kwitansi WhatsApp. Footer: operator bertugas, tombol Batal dan "Proses & Cetak Struk" |
-| Input nominal | `isp-input-money` | Kasir | Prefix "Rp" dan angka rata kanan. Juga dipakai di form Top Up Saldo |
-| Filter segmen | `isp-segmented` | Dashboard, Wallet | Bulanan / Kuartalan / YoY; Semua / Saldo Rendah / Cluster; Semua Mutasi / Kredit / Debit |
-| Pemilih periode | `isp-date-range` | Ketiganya | Tombol dengan ikon kalender dan rentang tanggal |
-| Kartu agen | `isp-agent-card` | Wallet | Kode RSL, nama, penanggung jawab, saldo dompet, tombol Top-Up. Varian saldo rendah (merah) |
+| success | `#DCFCE7` (`--isp-success-bg`) | `#166534` (`--isp-success-text`) | Aktif, Berhasil, Lunas |
+| danger | `#FEE2E2` (`--isp-danger-bg`) | `#991B1B` (`--isp-danger-text`) | Nonaktif tenant, Terlambat, galat validasi |
+| warning | `#FEF9C3` (`--isp-warning-bg`) | `#854D0E` (`--isp-warning-text`) | Kedaluwarsa, Saldo Rendah |
+| info | `#DBEAFE` (`--isp-info-bg`) | `#1E40AF` (`--isp-info-text`) | Cabang utama, informasi |
+| netral | `#EFF2F7` (`--isp-muted`) | `#6A7686` | Nonaktif (cabang, area, pengguna) |
 
-### Elemen layar yang tidak dibangun
+Warna penuh `#30B22D` (success), `#ED6B60` (danger), `#FED71F` (warning) hanya untuk garis atau elemen tanpa teks.
 
-Elemen ini ada di screenshot, tetapi ditolak atau ditunda (lihat `BACKLOG.md`):
+## 3. Bentuk
 
-- "Atur Limit Kredit" dan kolom "Limit Kredit" di kartu agen: ditolak (C1).
-- "Tutup Buku Bulanan": ditunda (C2).
-- "Cek Rekonsiliasi Bank": ditunda (C7).
-- Footer "SHA-256 Block Hash … Integrity Verified": tidak boleh tampil sebelum hash ledger benar-benar dibuat (C7).
-- "Cluster" dan "PJ" di kartu agen: ditunda (C6).
+| Token | Nilai | Dipakai untuk |
+|---|---|---|
+| `--isp-radius-sm` | 8 px | Tombol ikon di baris tabel, paginasi |
+| `--isp-radius` | 16 px | Input, select, menu sidebar, kotak ikon, alert |
+| `--isp-radius-lg` | 20 px | Kartu statistik, kartu pintasan |
+| `--isp-radius-xl` | 24 px | Panel tabel, form, modal, kartu login |
+| `--isp-radius-pill` | 999 px | Tombol, badge, tab Settings |
+| `--isp-shadow-sm` | bayangan tipis | Kartu dan panel |
+| `--isp-shadow-lg` | bayangan lebar | Modal |
+
+Ukuran kerangka: sidebar 280 px, topbar dan blok brand 90 px, padding konten 32 px (20 px di bawah 992 px). Target sentuh minimal 44 px.
+
+## 4. Komponen
+
+| Komponen | Kelas / Blade | Bentuk |
+|---|---|---|
+| Kerangka aplikasi | `x-layouts.admin`: `isp-sidebar`, `isp-topbar` | Sidebar putih, blok brand (kotak oranye berikon + "ISP Core" + nama tenant), judul "Menu Utama", menu dengan ikon; menu aktif berlatar `--isp-muted` dan teks tebal. Menu bawah (Help Desk, System Status) dipisah garis. Topbar: pencarian berlatar abu-abu, profil (nama, peran, avatar inisial, chevron menu) dipisah garis kiri |
+| Header halaman | `x-isp.page-header` | Judul 30 px tebal, deskripsi abu-abu, tombol aksi berbentuk pil di kanan |
+| Kartu statistik | `x-isp.stat-card` (`tone`: primary, success, warning, danger, info) | Kotak ikon berwarna dan label dalam satu baris, angka 32 px di bawah. Tanpa nilai: "Belum ada data". Varian `--alert` |
+| Kartu pintasan | `x-isp.shortcut` | Seluruh kartu adalah tautan: ikon bulat berwarna, label, angka, chevron. Hanya untuk angka yang ada di database |
+| Tabel | `x-isp.table` (`toolbar`, `actions`, `head`) | Panel radius 24 px; kepala (judul, deskripsi, tombol) dan toolbar dipisah garis; header kolom huruf kapital kecil abu-abu; baris berubah warna saat hover; footer ringkasan dan paginasi |
+| Aksi baris | `x-isp.icon-link`, `isp-icon-btn` | Tombol ikon 36 px (ubah, nonaktifkan, hapus) dengan `title` dan teks `sr-only`; hover berwarna sesuai aksi |
+| Dialog hapus | `x-isp.confirm-delete` | Ikon tong sampah dalam lingkaran merah muda, judul, nama data, penjelasan, tombol "Batal" (abu-abu) dan "Ya, hapus" (merah) sama lebar |
+| Modal | `x-isp.modal` | Radius 24 px, header dengan kotak ikon, footer berlatar abu-abu tipis |
+| Badge | `x-isp.badge` | Pil, latar terang, teks gelap tebal |
+| Form | `x-isp.form.input`, `.select`, `.textarea`, `.checkbox`, `.actions` | Dibagi `isp-form__section`: di ≥ 992 px judul bagian dan catatan singkat di kolom kiri (15rem), isian di kanan (maks. 40rem); di bawahnya satu kolom. Label tebal, input radius 16 px, bantuan dan galat di bawah. Tombol Batal (outline) dan Simpan (utama) di footer panel berlatar abu-abu tipis |
+| Pilihan ganda | `isp-choice-grid`, `isp-choice` | Checkbox dalam kotak bergaris (grid minimal 11rem); tercentang berlatar `--isp-primary-soft` dan bergaris `--isp-primary-strong`; terkunci berteks abu-abu |
+| Avatar | `x-isp.avatar` (`size`: md 44 px, sm 36 px) | Inisial dua huruf di lingkaran oranye muda; dipakai di topbar dan tabel pengguna |
+| Tab Settings | `isp-subnav` | Pil bergaris berikon; tab aktif berlatar `--isp-text` dan teks putih. Di bawah 576 px membungkus ke baris berikutnya |
+| Halaman Settings | `core::settings.*` | Header halaman memuat nama bagian, deskripsi, dan tombol tambah. Tabel berjudul "Daftar …" dengan jumlah data; kolom cari (`isp-table-search`) atau filter (`isp-table-filter`, kirim otomatis saat berubah) di kanan kepala tabel. Kolom pertama: kotak ikon atau avatar di samping nama (`isp-cell-identity`). Ringkasan: kartu statistik langganan dan kartu pintasan data inti |
+| Login | `core::auth.login` | Kartu putih radius 24 px dengan blok brand |
+
+Komponen dari screenshot yang belum dibangun mengikuti bentuk di atas saat modulnya dibuat: modal kasir (`isp-modal-kasir`), input nominal (`isp-input-money`), filter segmen (`isp-segmented`), pemilih periode (`isp-date-range`), kartu agen (`isp-agent-card`), tabel ledger (`isp-table--ledger`). Isinya tetap mengikuti `admin-kasir.png` dan `admin-wallet.png`.
+
+### Elemen yang tidak dibangun
+
+- Dari template (UI-L): lonceng notifikasi, foto profil (diganti avatar inisial), kartu "Butuh Bantuan" di sidebar, grafik dan angka tren contoh, tata letak mobile yang terpotong.
+- Dari screenshot (lihat `BACKLOG.md`): "Atur Limit Kredit" (ditolak, C1), "Tutup Buku Bulanan" (C2), "Cek Rekonsiliasi Bank" (C7), footer hash ledger (C7), "Cluster" dan "PJ" di kartu agen (C6).
 
 ### Catatan isi layar
 
-- Angka di screenshot adalah data contoh. Kartu statistik dan tabel hanya menampilkan data dari database. Teks perbandingan ("+8.4% vs bulan lalu") hanya tampil bila periode pembandingnya ada di data.
-- Titik hijau di samping judul "Aktivitas Transaksi Masuk Terkini" hanya dipakai bila daftar benar-benar diperbarui otomatis. Bila tidak, titik dihapus.
-- Setiap tabel butuh tampilan kosong, memuat, dan gagal yang menjelaskan sebabnya, misalnya "Belum ada pembayaran bulan ini".
-
-## Pertanyaan Terbuka
-
-**T1. Warna teks utama.** Design system memberi Primary `#1E293B`, tetapi teks di screenshot terukur `#0B1C30`. Pakai yang mana untuk `--isp-text`?
-
-**T2. Skala warna dan warna status.** Skala 10 tingkat tiap warna tidak punya kode hex. Warna success/danger/warning/info juga tidak ada di design system dan diambil dari screenshot. Apakah ada berkas desain sumber untuk nilai resminya? Teks badge warning juga butuh tingkat amber yang lebih gelap agar terbaca.
-
-**T3. Font angka.** Screenshot memakai font monospace untuk waktu, ID, dan nominal, tetapi design system tidak menyebutnya. Pilihannya: tetapkan satu font monospace, atau pakai Inter dengan `font-variant-numeric: tabular-nums` agar angka tetap sejajar tanpa font tambahan.
-
-**T4. Bootstrap belum terpasang.** Rencana ini mengikuti keputusan Frontend (Bootstrap 4). Pertanyaan P1 di `docs/decisions.md` masih terbuka: proyek saat ini berisi Tailwind CSS 4, bukan Bootstrap.
-
-**T5. Warna tema (P2 di `docs/decisions.md`).** Design system menjawab sebagian: indigo `#4338CA` adalah Secondary, dan dipakai sebagai warna aksi utama (`primary` Bootstrap). Indigo di screenshot sedikit lebih terang (`#4E45D5`); dokumen ini memakai nilai design system. Bila disetujui, P2 dapat ditutup dengan keputusan ini.
+- Angka di template dan screenshot adalah data contoh. Kartu statistik, kartu pintasan, dan tabel hanya menampilkan data dari database. Teks perbandingan ("+5.2%") hanya tampil bila periode pembandingnya ada di data.
+- Setiap tabel butuh tampilan kosong yang menjelaskan sebabnya, misalnya "Belum ada pembayaran".
+- Ikon tetap Material Symbols Outlined sebagai SVG di `resources/icons/` (UI-D), bukan Lucide seperti di template.
