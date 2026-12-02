@@ -23,7 +23,7 @@ class WalletTransactionFactory extends Factory
             'tenant_id' => Tenant::factory(),
             'code' => fake()->unique()->numerify('TRX-WLT-#####'),
             'wallet_id' => fn (array $attributes) => ResellerWallet::factory()->state(['tenant_id' => $attributes['tenant_id']]),
-            'type' => 'topup',
+            'type' => 'credit',
             'amount' => 100000,
             'balance_after' => 100000,
             'description' => fake()->sentence(),
