@@ -13,6 +13,10 @@ use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\InternetService;
 use App\Modules\Network\Models\Router;
 use App\Modules\Network\Models\RouterProfile;
+use App\Modules\Wallet\Models\HotspotProfile;
+use App\Modules\Wallet\Models\ResellerWallet;
+use App\Modules\Wallet\Services\VoucherBatchService;
+use App\Modules\Wallet\Services\WalletService;
 use App\Shared\Tenancy\TenantContext;
 use Faker\Factory as FakerFactory;
 use Faker\Generator;
@@ -48,6 +52,16 @@ class DemoSeeder extends Seeder
     public const TAX_PERCENTAGE = '11.00';
 
     /**
+     * Hotspot voucher profiles per tenant, on the router of the main branch (S3.7).
+     *
+     * @var list<array{name: string, price: string, reseller_price: string, validity_minutes: int, rate_limit: string}>
+     */
+    public const HOTSPOT_PROFILES = [
+        ['name' => 'Voucher 1 Hari', 'price' => '5000.00', 'reseller_price' => '4000.00', 'validity_minutes' => 1440, 'rate_limit' => '5M/5M'],
+        ['name' => 'Voucher 7 Hari', 'price' => '25000.00', 'reseller_price' => '20000.00', 'validity_minutes' => 10080, 'rate_limit' => '10M/10M'],
+    ];
+
+    /**
      * Customer status per position in a branch, repeated (decision DEMO-A).
      * Out of every 10 customers: 7 active, 1 pending, 1 isolated, 1 terminated.
      */
@@ -56,7 +70,7 @@ class DemoSeeder extends Seeder
     /**
      * The two fictional ISPs. Users: email local part => [name, role, branch code or null].
      *
-     * @var list<array{name: string, domain: string, prefix: string, city: string, province: string, branches: list<array{code: string, name: string, city: string, main: bool, router_ip: string, customers: int, areas: list<array{code: string, name: string}>}>, users: array<string, array{string, SystemRole, ?string}>}>
+     * @var list<array{name: string, domain: string, prefix: string, city: string, province: string, wallets: array<string, array{code: string, topup: string, batch: ?array{int, int}}>, branches: list<array{code: string, name: string, city: string, main: bool, router_ip: string, customers: int, areas: list<array{code: string, name: string}>}>, users: array<string, array{string, SystemRole, ?string}>}>
      */
     public const TENANTS = [
         [
@@ -84,7 +98,15 @@ class DemoSeeder extends Seeder
                 'teknisi' => ['Yusuf Maulana', SystemRole::Teknisi, null],
                 'helpdesk' => ['Fitri Handayani', SystemRole::Helpdesk, null],
                 'reseller' => ['Bayu Saputra', SystemRole::Reseller, null],
+                'reseller2' => ['Siti Aminah', SystemRole::Reseller, null],
+                'reseller3' => ['Joko Susilo', SystemRole::Reseller, null],
                 'eksekutif' => ['Hendra Wijaya', SystemRole::Eksekutif, null],
+            ],
+            // Reseller wallets (S3.7): code, top-up, optional batch [profile index, qty].
+            'wallets' => [
+                'reseller' => ['code' => 'RSL-001', 'topup' => '500000.00', 'batch' => [0, 20]],
+                'reseller2' => ['code' => 'RSL-002', 'topup' => '60000.00', 'batch' => null],
+                'reseller3' => ['code' => 'RSL-003', 'topup' => '1250000.00', 'batch' => [1, 50]],
             ],
         ],
         [
@@ -108,6 +130,9 @@ class DemoSeeder extends Seeder
                 'reseller' => ['Ujang Rahmat', SystemRole::Reseller, null],
                 'eksekutif' => ['Tono Firmansyah', SystemRole::Eksekutif, null],
             ],
+            'wallets' => [
+                'reseller' => ['code' => 'RSL-001', 'topup' => '300000.00', 'batch' => [0, 10]],
+            ],
         ],
     ];
 
@@ -129,8 +154,10 @@ class DemoSeeder extends Seeder
         $faker->seed(self::FAKER_SEED);
 
         foreach (self::TENANTS as $definition) {
-            if (Tenant::withTrashed()->where('domain', $definition['domain'])->exists()) {
-                $this->command?->info("Tenant {$definition['name']} sudah ada, dilewati.");
+            $existing = Tenant::withTrashed()->where('domain', $definition['domain'])->first();
+
+            if ($existing !== null) {
+                $this->completeExistingTenant($existing, $definition, $tenantContext);
 
                 continue;
             }
@@ -168,6 +195,7 @@ class DemoSeeder extends Seeder
     {
         $packages = $this->seedPackages($tenant);
         $branches = [];
+        $mainRouter = null;
         $customerNumber = 0;
 
         foreach ($definition['branches'] as $branchDefinition) {
@@ -190,6 +218,7 @@ class DemoSeeder extends Seeder
             ]))->values();
 
             [$router, $profiles] = $this->seedRouter($tenant, $branch, $areas->first(), $branchDefinition['router_ip'], $faker);
+            $mainRouter ??= $router;
 
             for ($position = 0; $position < $branchDefinition['customers']; $position++) {
                 $customerNumber++;
@@ -201,8 +230,10 @@ class DemoSeeder extends Seeder
             }
         }
 
+        $users = [];
+
         foreach ($definition['users'] as $localPart => [$name, $role, $branchCode]) {
-            $user = User::query()->create([
+            $users[$localPart] = $user = User::query()->create([
                 'tenant_id' => $tenant->id,
                 'branch_id' => $branchCode === null ? null : $branches[$branchCode]->id,
                 'area_id' => null,
@@ -214,6 +245,84 @@ class DemoSeeder extends Seeder
                 'email_verified_at' => now(),
             ]);
             $user->assignRole($role->value);
+        }
+
+        $this->seedWallets($tenant, $definition, $users, $mainRouter);
+    }
+
+    /**
+     * A demo tenant seeded before S3.7 lacks hotspot profiles and wallets;
+     * add them from the existing users and router. Anything else is left as
+     * it is, so data entered during UAT survives.
+     *
+     * @param  array<string, mixed>  $definition
+     */
+    private function completeExistingTenant(Tenant $tenant, array $definition, TenantContext $tenantContext): void
+    {
+        $tenantContext->run($tenant->id, function () use ($tenant, $definition): void {
+            if (HotspotProfile::query()->exists()) {
+                $this->command?->info("Tenant {$definition['name']} sudah lengkap, dilewati.");
+
+                return;
+            }
+
+            $users = User::query()
+                ->whereIn('email', array_map(fn (string $localPart) => $localPart.'@'.$definition['domain'], array_keys($definition['users'])))
+                ->get()
+                ->keyBy(fn (User $user) => strstr($user->email, '@', true))
+                ->all();
+            $missing = array_diff(array_keys($definition['users']), array_keys($users));
+
+            foreach ($missing as $localPart) {
+                [$name, $role] = $definition['users'][$localPart];
+                $users[$localPart] = User::query()->create([
+                    'tenant_id' => $tenant->id, 'branch_id' => null, 'area_id' => null, 'name' => $name,
+                    'email' => $localPart.'@'.$definition['domain'], 'password' => (string) config('demo.password'),
+                    'status' => 'active', 'is_active' => true, 'email_verified_at' => now(),
+                ]);
+                $users[$localPart]->assignRole($role->value);
+            }
+
+            DB::transaction(fn () => $this->seedWallets($tenant, $definition, $users, Router::query()->orderBy('id')->firstOrFail()));
+            $this->command?->info("Tenant {$definition['name']} dilengkapi: profil hotspot, wallet reseller, voucher.");
+        });
+    }
+
+    /**
+     * Hotspot profiles, reseller wallets with a top-up, and voucher batches,
+     * all through WalletService and VoucherBatchService so the ledger
+     * reconciles (S3.7).
+     *
+     * @param  array<string, mixed>  $definition
+     * @param  array<string, User>  $users
+     */
+    private function seedWallets(Tenant $tenant, array $definition, array $users, Router $router): void
+    {
+        $profiles = array_map(fn (array $profile): HotspotProfile => HotspotProfile::query()->create([
+            'tenant_id' => $tenant->id,
+            'router_id' => $router->id,
+            'shared_users' => 1,
+            ...$profile,
+        ]), self::HOTSPOT_PROFILES);
+
+        foreach ($definition['wallets'] as $localPart => $walletDefinition) {
+            $owner = $users[$localPart];
+            $wallet = ResellerWallet::query()->create([
+                'tenant_id' => $tenant->id,
+                'code' => $walletDefinition['code'],
+                'user_id' => $owner->id,
+                'balance' => 0,
+            ]);
+
+            app(WalletService::class)->credit(
+                $wallet->id, $walletDefinition['topup'], "demo-topup:{$definition['domain']}:{$wallet->code}",
+                'Setoran tunai · data demo', createdBy: $users['keuangan']->id,
+            );
+
+            if ($walletDefinition['batch'] !== null) {
+                [$profileIndex, $qty] = $walletDefinition['batch'];
+                app(VoucherBatchService::class)->generate($owner->id, $profiles[$profileIndex]->id, $qty, "demo-batch:{$definition['domain']}:{$wallet->code}");
+            }
         }
     }
 

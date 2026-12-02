@@ -1,6 +1,6 @@
-{{-- Bootstrap 4 modal. Slots: default (body), footer. Open with data-toggle="modal" data-target="#id". --}}
+{{-- Bootstrap 4 modal. Slots: default (body), footer. Open with data-toggle="modal" data-target="#id"; data-isp-autoshow opens it on load (e.g. after a validation error). --}}
 @props(['id', 'title', 'subtitle' => null, 'icon' => null, 'size' => null])
-<div class="modal fade isp-modal" id="{{ $id }}" tabindex="-1" role="dialog" aria-labelledby="{{ $id }}-title" aria-hidden="true">
+<div {{ $attributes->class(['modal', 'fade', 'isp-modal']) }} id="{{ $id }}" tabindex="-1" role="dialog" aria-labelledby="{{ $id }}-title" aria-hidden="true">
     <div @class(['modal-dialog', 'modal-dialog-centered', 'modal-'.$size => $size]) role="document">
         <div class="modal-content">
             <div class="modal-header">

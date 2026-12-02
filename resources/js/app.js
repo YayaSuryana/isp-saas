@@ -71,3 +71,82 @@ document.querySelectorAll('select[data-isp-filter-by]').forEach((select) => {
 document.querySelectorAll('select[data-isp-autosubmit]').forEach((select) => {
     select.addEventListener('change', () => select.form?.submit());
 });
+
+/**
+ * Modals marked data-isp-autoshow open on load, e.g. to show a form's
+ * validation errors after the redirect.
+ */
+document.querySelectorAll('.modal[data-isp-autoshow]').forEach((modal) => {
+    $(modal).modal('show');
+});
+
+/**
+ * Voucher batch form: shows qty × reseller price of the chosen profile.
+ * Display only; the server computes the charged total.
+ */
+document.querySelectorAll('form[data-isp-batch-total]').forEach((form) => {
+    const profile = form.querySelector('select[name="hotspot_profile_id"]');
+    const qty = form.querySelector('input[name="qty"]');
+    const output = form.querySelector('[data-isp-batch-total-value]');
+    const rupiah = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
+
+    const update = () => {
+        const price = Number(profile.selectedOptions[0]?.dataset.price ?? 0);
+        const count = Number.parseInt(qty.value, 10);
+
+        output.textContent = Number.isFinite(count) && count > 0 ? rupiah.format(price * count).replace(/\s/g, '') : '–';
+    };
+
+    profile.addEventListener('change', update);
+    qty.addEventListener('input', update);
+    update();
+});
+
+/**
+ * Batch progress page: polls the status route every second until the
+ * batch is done or failed.
+ */
+document.querySelectorAll('[data-isp-progress]').forEach((panel) => {
+    const labels = { queued: 'Menunggu antrean', processing: 'Sedang dibuat', done: 'Selesai', failed: 'Gagal' };
+    const bar = panel.querySelector('[data-isp-progress-bar]');
+    const meter = bar.parentElement;
+
+    const render = (data) => {
+        panel.querySelector('[data-isp-progress-label]').textContent = labels[data.status];
+        panel.querySelector('[data-isp-progress-count]').textContent = `${data.generated} dari ${data.total} voucher`;
+        bar.style.width = `${data.percent}%`;
+        meter.setAttribute('aria-valuenow', String(data.percent));
+        panel.querySelector('[data-isp-progress-hint]').hidden = data.status !== 'queued';
+
+        const error = panel.querySelector('[data-isp-progress-error]');
+        error.hidden = data.status !== 'failed';
+        error.textContent = data.error ?? '';
+
+        const done = panel.querySelector('[data-isp-progress-done]');
+        done.hidden = data.status !== 'done';
+        if (data.batch_url) {
+            done.href = data.batch_url;
+        }
+    };
+
+    const poll = async () => {
+        try {
+            const response = await fetch(panel.dataset.url, { headers: { Accept: 'application/json' } });
+
+            if (response.ok) {
+                const data = await response.json();
+                render(data);
+
+                if (data.status === 'done' || data.status === 'failed') {
+                    return;
+                }
+            }
+        } catch {
+            // Network hiccup: try again on the next tick.
+        }
+
+        window.setTimeout(poll, 1000);
+    };
+
+    poll();
+});
