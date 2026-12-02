@@ -109,6 +109,8 @@ class FakeRouterDriver implements RouterDriver
             new PppProfile('*1', 'default'),
             new PppProfile('*2', 'HF-20M', '10.10.0.1', 'pool-pppoe', '20M/20M'),
             new PppProfile('*3', 'HF-50M', '10.10.0.1', 'pool-pppoe', '50M/50M'),
+            new PppProfile('*4', 'HF-100M', '10.10.0.1', 'pool-pppoe', '100M/100M'),
+            new PppProfile('*5', 'isolir', '10.99.0.1', 'pool-isolir', '256k/256k'),
         ];
     }
 
