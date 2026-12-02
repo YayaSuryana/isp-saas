@@ -2,10 +2,12 @@
 
 namespace App\Modules\Billing\Providers;
 
+use App\Modules\Billing\Console\BillingRunCommand;
 use App\Modules\Billing\Integrations\FakePaymentGateway;
 use App\Modules\Billing\Integrations\PaymentGateway;
 use App\Shared\Integrations\DriverResolver;
 use App\Shared\Providers\ModuleServiceProvider;
+use Illuminate\Console\Scheduling\Schedule;
 
 class BillingServiceProvider extends ModuleServiceProvider
 {
@@ -23,5 +25,22 @@ class BillingServiceProvider extends ModuleServiceProvider
         $this->app->scoped(PaymentGateway::class, fn ($app) => DriverResolver::make($app, 'payment', [
             'fake' => FakePaymentGateway::class,
         ]));
+    }
+
+    /**
+     * billing:run, queued daily at 00:15 WIB. That is after midnight in WIB,
+     * WITA and WIT, so every tenant's "today" is already the new day.
+     */
+    public function boot(): void
+    {
+        parent::boot();
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([BillingRunCommand::class]);
+        }
+
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->command('billing:run')->dailyAt('00:15')->timezone('Asia/Jakarta')->withoutOverlapping();
+        });
     }
 }

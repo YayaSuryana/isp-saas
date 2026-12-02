@@ -348,6 +348,19 @@ Dipakai `Bus::batch()` untuk broadcast GAMAS bertahap.
 
 - `total` = `subtotal` + `tax` + `penalty` − `discount`. Aturan denda disimpan di `settings`.
 - `period_start` dan `period_end` menampilkan rentang tagihan prorate. Untuk tagihan bulan penuh, keduanya awal dan akhir bulan.
+- Indeks unik `(internet_service_id, period_year, period_month)` [TAMBAHAN]: satu invoice per layanan per periode, sehingga job tagihan yang berjalan dua kali tidak menggandakan. Invoice dibatalkan lewat status, tidak dihapus.
+- `status`: `unpaid`, `paid`, `cancelled`. "Terlambat" tidak disimpan; dihitung dari `due_date`.
+- Aturan tagihan per tenant di `settings` grup `billing` (dibaca `App\Modules\Billing\Services\BillingSettings`; nilai tidak valid memakai bawaan dan dicatat di log):
+
+| Key | Bawaan | Arti |
+|---|---|---|
+| `timezone` | `Asia/Jakarta` | Zona waktu tanggal periode, jatuh tempo, dan keterlambatan |
+| `due_day` | `10` | Tanggal jatuh tempo invoice bulan penuh (1–28) |
+| `first_invoice_due_days` | `7` | Jatuh tempo paling cepat sekian hari setelah terbit (invoice prorate pertama) |
+| `penalty_type` | `fixed` | `fixed` (sekali), `per_day` (per hari setelah tenggang), `percent` (persen subtotal, sekali) |
+| `penalty_amount` | `0` | Rupiah bulat tanpa titik (`15000`), atau persen 0–100 untuk `percent` (`2.5`). `0` = tanpa denda |
+| `penalty_max` | `0` | Batas denda, rupiah bulat. `0` = tanpa batas |
+| `penalty_grace_days` | `3` | Hari setelah jatuh tempo tanpa denda |
 
 **payments**
 
