@@ -21,7 +21,7 @@ class AdminMenuTest extends TestCase
 
     private const ALWAYS = ['Dashboard', 'Help Desk', 'System Status'];
 
-    private const OPERATIONS = ['Customers', 'Services', 'Billing', 'Tickets', 'Network GIS'];
+    private const OPERATIONS = ['Customers', 'Services', 'Devices', 'Billing', 'Tickets', 'Network GIS'];
 
     protected function setUp(): void
     {

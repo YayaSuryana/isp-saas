@@ -13,6 +13,7 @@ return [
         ['label' => 'Dashboard', 'icon' => 'space_dashboard', 'route' => 'dashboard', 'active' => 'dashboard', 'permissions' => []],
         ['label' => 'Customers', 'icon' => 'group', 'route' => 'customers.index', 'active' => 'customers.*', 'permissions' => ['customer.view']],
         ['label' => 'Services', 'icon' => 'lan', 'route' => 'services.index', 'active' => 'services.*', 'permissions' => ['network.view']],
+        ['label' => 'Devices', 'icon' => 'router', 'route' => 'devices.index', 'active' => 'devices.*', 'permissions' => ['device.view']],
         ['label' => 'Billing', 'icon' => 'receipt_long', 'route' => 'billing.index', 'active' => 'billing.*', 'permissions' => ['billing.view', 'wallet.view']],
         ['label' => 'Tickets', 'icon' => 'confirmation_number', 'route' => 'tickets.index', 'active' => 'tickets.*', 'permissions' => ['helpdesk.view']],
         ['label' => 'Network GIS', 'icon' => 'map', 'route' => 'network-gis.index', 'active' => 'network-gis.*', 'permissions' => ['gis.view']],
