@@ -4,8 +4,13 @@ namespace App\Modules\Wallet\Providers;
 
 use App\Modules\Wallet\Console\ExpireVouchersCommand;
 use App\Modules\Wallet\Console\ReconcileWalletsCommand;
+use App\Modules\Wallet\Models\ResellerWallet;
+use App\Modules\Wallet\Models\VoucherBatch;
+use App\Modules\Wallet\Policies\ResellerWalletPolicy;
+use App\Modules\Wallet\Policies\VoucherBatchPolicy;
 use App\Shared\Providers\ModuleServiceProvider;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Gate;
 
 class WalletServiceProvider extends ModuleServiceProvider
 {
@@ -17,6 +22,9 @@ class WalletServiceProvider extends ModuleServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        Gate::policy(ResellerWallet::class, ResellerWalletPolicy::class);
+        Gate::policy(VoucherBatch::class, VoucherBatchPolicy::class);
 
         if ($this->app->runningInConsole()) {
             $this->commands([ReconcileWalletsCommand::class, ExpireVouchersCommand::class]);

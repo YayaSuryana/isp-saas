@@ -5,6 +5,7 @@ namespace Tests\Feature\Demo;
 use App\Modules\Core\Rbac\SystemRole;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use RuntimeException;
@@ -111,7 +112,7 @@ class DemoSeederTest extends TestCase
             ->whereColumn('model_has_roles.tenant_id', 'users.tenant_id')
             ->pluck('roles.name', 'users.email');
 
-        $this->assertCount(16, $roles);
+        $this->assertCount(18, $roles);
         $this->assertEqualsCanonicalizing(
             array_map(fn (SystemRole $role) => $role->value, SystemRole::cases()),
             $roles->unique()->values()->all(),
@@ -125,6 +126,20 @@ class DemoSeederTest extends TestCase
 
         $this->post(route('login.store'), ['email' => 'keuangan@demo-nusantara.test', 'password' => self::PASSWORD])
             ->assertRedirect(route('dashboard'));
+    }
+
+    public function test_reseller_wallets_and_vouchers_reconcile(): void
+    {
+        $this->seedDemo();
+
+        $this->assertSame(
+            ['RSL-001' => ['420000.00', '260000.00'], 'RSL-002' => ['60000.00'], 'RSL-003' => ['250000.00']],
+            DB::table('reseller_wallets')->join('tenants', 'tenants.id', '=', 'reseller_wallets.tenant_id')
+                ->orderBy('tenants.domain')->get(['code', 'balance'])->groupBy('code')->map(fn ($rows) => $rows->pluck('balance')->all())->sortKeys()->all(),
+        );
+        $this->assertSame(80, DB::table('vouchers')->count());
+        $this->assertSame(4, DB::table('hotspot_profiles')->count());
+        $this->assertSame(0, Artisan::call('wallet:reconcile'));
     }
 
     public function test_running_again_changes_nothing(): void
@@ -183,7 +198,7 @@ class DemoSeederTest extends TestCase
             ->map(fn ($user) => implode(' | ', [$user->email, SystemRole::from($user->role)->label(), $user->tenant, $user->branch ?? 'Semua cabang']))
             ->sort()->values()->all();
 
-        $this->assertCount(16, $documented);
+        $this->assertCount(18, $documented);
         $this->assertSame($seeded, $documented);
         $this->assertStringNotContainsString(self::PASSWORD, file_get_contents(base_path('docs/akun-demo.md')));
     }
@@ -193,7 +208,7 @@ class DemoSeederTest extends TestCase
      */
     private function tableCounts(): array
     {
-        return collect(['tenants', 'branches', 'areas', 'users', 'roles', 'model_has_roles', 'billing_packages', 'routers', 'router_profiles', 'customers', 'internet_services'])
+        return collect(['tenants', 'branches', 'areas', 'users', 'roles', 'model_has_roles', 'billing_packages', 'routers', 'router_profiles', 'customers', 'internet_services', 'hotspot_profiles', 'reseller_wallets', 'wallet_transactions', 'vouchers'])
             ->mapWithKeys(fn (string $table) => [$table => DB::table($table)->count()])
             ->all();
     }

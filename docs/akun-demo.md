@@ -1,6 +1,6 @@
 # Akun Demo
 
-Data demo untuk UAT (sesi S2.7). Dua ISP fiktif dengan cabang, area, paket Home Fiber, 50 pelanggan, router demo, dan satu akun untuk setiap peran di `docs/rbac.md`.
+Data demo untuk UAT (sesi S2.7). Dua ISP fiktif dengan cabang, area, paket Home Fiber, 50 pelanggan, router demo, satu akun untuk setiap peran di `docs/rbac.md`, serta wallet reseller dan voucher hotspot (S3.7).
 
 ## Menjalankan
 
@@ -26,6 +26,8 @@ docker compose exec app php artisan db:seed --class=DemoSeeder
 | teknisi@demo-nusantara.test | Teknisi | ISP Demo Nusantara | Semua cabang |
 | helpdesk@demo-nusantara.test | Helpdesk | ISP Demo Nusantara | Semua cabang |
 | reseller@demo-nusantara.test | Reseller | ISP Demo Nusantara | Semua cabang |
+| reseller2@demo-nusantara.test | Reseller | ISP Demo Nusantara | Semua cabang |
+| reseller3@demo-nusantara.test | Reseller | ISP Demo Nusantara | Semua cabang |
 | eksekutif@demo-nusantara.test | Eksekutif | ISP Demo Nusantara | Semua cabang |
 | admin@demo-priangan.test | Admin Cabang | ISP Demo Priangan | Semua cabang |
 | noc@demo-priangan.test | NOC | ISP Demo Priangan | Semua cabang |
@@ -49,4 +51,14 @@ docker compose exec app php artisan db:seed --class=DemoSeeder
 
 - Paket per tenant (harga dari contoh LKP, pajak 11%, kategori `ftth`): Home Fiber 20 Mbps Rp120.000, Home Fiber 50 Mbps Rp142.500, Home Fiber 100 Mbps Rp150.000. Pelanggan terbagi 5:3:2 ke ketiga paket.
 - Status pelanggan dan layanannya, dari setiap 10 pelanggan di satu cabang: 7 Aktif, 1 Menunggu, 1 Isolir, 1 Berhenti.
+- Profil voucher hotspot per tenant (router cabang utama): Voucher 1 Hari (harga Rp5.000, harga reseller Rp4.000, 5M/5M) dan Voucher 7 Hari (Rp25.000, reseller Rp20.000, 10M/10M).
+- Wallet reseller (top-up dicatat akun Keuangan, voucher lewat `VoucherBatchService`, sehingga `wallet:reconcile` bersih):
+
+  | Akun | Wallet | Top-up | Batch voucher | Saldo akhir |
+  |---|---|---|---|---|
+  | reseller@demo-nusantara.test | RSL-001 | Rp500.000 | 20 × Voucher 1 Hari | Rp420.000 |
+  | reseller2@demo-nusantara.test | RSL-002 | Rp60.000 | – | Rp60.000 (saldo rendah) |
+  | reseller3@demo-nusantara.test | RSL-003 | Rp1.250.000 | 50 × Voucher 7 Hari | Rp250.000 |
+  | reseller@demo-priangan.test | RSL-001 | Rp300.000 | 10 × Voucher 1 Hari | Rp260.000 |
+
 - Setiap pelanggan punya satu layanan PPPoE (`SV-xxxxx`, username `nus00001`, `pri00001`) di router cabangnya. Router demo tidak terhubung ke MikroTik mana pun.
