@@ -81,6 +81,7 @@ Aksi berdampak besar dijadikan izin tersendiri, supaya bisa dicabut tanpa mencab
 | `billing.period.close` | Tutup buku bulanan | `admin-dashboard.png` | Superadmin, Keuangan |
 | `billing.reminder.send` | Kirim pengingat tagihan massal | `admin-kasir.png` | Superadmin, Admin Cabang, Keuangan |
 | `billing.cashier` | Mencatat pembayaran di kasir loket (modal Kasir Pembayaran Tagihan Manual) | `admin-kasir.png` | Keuangan |
+| `core.alerts.manage` | Melihat peringatan sistem (job antrean gagal permanen) dan menindaklanjutinya: coba lagi atau tandai selesai, di System Status | Brief isolir otomatis (ISO-F) | Superadmin, Admin Cabang, NOC |
 | `core.role.manage` | Kelola peran dan izin | Tabel 4a | Superadmin, Admin Cabang (dengan batas catatan ²) |
 
 ## Nama permission

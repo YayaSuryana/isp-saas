@@ -22,6 +22,8 @@ use InvalidArgumentException;
  * | penalty_amount | 0 | whole rupiah, digits only (fixed, per_day), or percent 0–100 with up to 2 decimals; 0 = no penalty |
  * | penalty_max | 0 | cap in whole rupiah, digits only; 0 = no cap |
  * | penalty_grace_days | 3 | days after the due date without penalty |
+ * | isolation_grace_days | 3 | days after the due date before auto-isolation (ISO-B) |
+ * | isolation_time | 01:00 | local time (HH:MM) of the daily isolation run (ISO-C) |
  */
 final readonly class BillingSettings
 {
@@ -35,6 +37,8 @@ final readonly class BillingSettings
         public string $penaltyAmount,
         public string $penaltyMax,
         public int $penaltyGraceDays,
+        public int $isolationGraceDays = 3,
+        public string $isolationTime = '01:00',
     ) {}
 
     public static function forTenant(int $tenantId): self
@@ -62,6 +66,8 @@ final readonly class BillingSettings
             $valid('penalty_amount', '0', fn (string $value): string => $penaltyType === PenaltyType::Percent ? self::percent($value) : self::wholeRupiah($value)),
             $valid('penalty_max', '0', fn (string $value): string => self::wholeRupiah($value)),
             $valid('penalty_grace_days', '3', fn (string $value): int => self::integer($value, 0, 60)),
+            $valid('isolation_grace_days', '3', fn (string $value): int => self::integer($value, 0, 60)),
+            $valid('isolation_time', '01:00', fn (string $value): string => self::time($value)),
         );
     }
 
@@ -72,6 +78,18 @@ final readonly class BillingSettings
         }
 
         return (int) $value;
+    }
+
+    /**
+     * 24-hour HH:MM, e.g. "01:00".
+     */
+    private static function time(string $value): string
+    {
+        if (preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', trim($value)) !== 1) {
+            throw new InvalidArgumentException($value);
+        }
+
+        return trim($value);
     }
 
     /**

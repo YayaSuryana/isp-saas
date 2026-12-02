@@ -236,3 +236,24 @@ Kurang bayar menjadi cicilan; lebih bayar dicatat penuh dan ditandai untuk ditan
 
 Kwitansi WhatsApp (`Billing\\Jobs\\SendPaymentReceipt`) memakai `MessageDriver` lewat `Helpdesk\\Services\\NotificationSender`, yang mencatat ke `notification_logs` dan tidak mengirim ulang pesan dengan kunci yang sama (`payment:{id}`). Isinya teks dengan tautan bertanda tangan ke struk PDF, berlaku 30 hari (`/receipts/{tenant}/{payment}`).
 
+
+## 10. Job antrean ke router dan RADIUS (isolir otomatis)
+
+Alur isolir (keputusan ISO-A sampai ISO-G di PROGRESS.md):
+
+1. `billing:isolate` (tiap 15 menit; tiap tenant sekali sehari setelah `billing.isolation_time`) mengantre `Billing\Jobs\IsolateService` per layanan aktif yang menunggak lewat `billing.isolation_grace_days`, dan `RestoreService` per isolir sistem yang sudah tidak menunggak.
+2. `IsolateService` mengubah `internet_services.status` lewat `Customer\Services\InternetServiceStatus` (dengan audit), mencatat `service_isolations`.
+3. Event `InternetServiceChanged` (setelah commit) → `Network\Jobs\SyncServiceToRadius` (grup `t{tenant}-isolir`) → `DisconnectServiceSession` (`RouterDriver::disconnectSession`) agar pelanggan otentikasi ulang.
+4. `InvoicePaid` → `RestoreService` → langkah 3 dengan grup paket.
+
+Aturan job:
+
+| Hal | Aturan |
+|---|---|
+| Percobaan | 5 kali, jeda 30 dtk, 2 mnt, 10 mnt, 30 mnt (`App\Shared\Queue\Retry`); timeout 60 dtk |
+| Idempoten | Setiap job membaca keadaan terbaru saat berjalan; `IsolateService`/`RestoreService` unik per layanan dan dikunci advisory lock per layanan; `disconnectSession` kedua mengembalikan `false` |
+| Gagal permanen | Masuk `failed_jobs`; job yang menerapkan `AlertsOnFailure` menjadi baris `system_alerts` dengan UUID-nya, tampil di System Status untuk NOC (Coba lagi = `queue:retry`) |
+| Job hilang | Putaran harian berikutnya mengisolir yang terlewat dan membuka isolir yang sudah lunas |
+| Redis | `appendonly yes` (`appendfsync everysec`), `noeviction` |
+
+Router yang tidak terjangkau tidak membatalkan isolir: RADIUS sudah benar, dan profil baru berlaku saat pelanggan tersambung ulang.

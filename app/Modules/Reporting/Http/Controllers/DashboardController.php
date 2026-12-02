@@ -3,6 +3,7 @@
 namespace App\Modules\Reporting\Http\Controllers;
 
 use App\Modules\Core\Services\CoreSummary;
+use App\Modules\Core\Services\SystemAlerts;
 use App\Modules\Customer\Services\CustomerStatistics;
 use App\Modules\Customer\Services\CustomerStatus;
 use Illuminate\Http\Request;
@@ -10,18 +11,20 @@ use Illuminate\View\View;
 
 /**
  * Dashboard. Customer counts for users with customer.view (S2.7), Core
- * shortcuts for users with core.view. Billing and Wallet figures stay
+ * shortcuts for users with core.view, open NOC alerts for users with
+ * core.alerts.manage. Billing and Wallet figures stay
  * empty until those modules exist.
  */
 class DashboardController
 {
-    public function __invoke(Request $request, CoreSummary $coreSummary, CustomerStatistics $customerStatistics): View
+    public function __invoke(Request $request, CoreSummary $coreSummary, CustomerStatistics $customerStatistics, SystemAlerts $alerts): View
     {
         $user = $request->user();
 
         return view('reporting::dashboard', [
             'customers' => $user->can('customer.view') ? $this->customerSummary($coreSummary, $customerStatistics) : null,
             'core' => $user->can('core.view') ? $coreSummary->counts() : null,
+            'openAlerts' => $user->can('core.alerts.manage') ? $alerts->openCount() : 0,
         ]);
     }
 

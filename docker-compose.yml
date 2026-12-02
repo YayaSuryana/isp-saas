@@ -88,7 +88,8 @@ services:
   redis:
     image: redis:8-alpine
     # noeviction: data antrean tidak boleh dibuang saat memori penuh.
-    command: ["redis-server", "--maxmemory", "96mb", "--maxmemory-policy", "noeviction"]
+    # appendonly: antrean tetap ada setelah Redis restart (keputusan ISO-E).
+    command: ["redis-server", "--maxmemory", "96mb", "--maxmemory-policy", "noeviction", "--appendonly", "yes", "--appendfsync", "everysec"]
     ports:
       - "127.0.0.1:6380:6379"
     volumes:

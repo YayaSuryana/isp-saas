@@ -14,6 +14,13 @@
         title="Dashboard"
         description="Ringkasan penerimaan billing langganan, pelanggan korporat, dan mutasi deposit agen reseller." />
 
+    @if ($openAlerts > 0)
+        <div class="alert alert-danger d-flex flex-wrap align-items-center justify-content-between" role="status">
+            <span><x-isp.icon name="notification_important" /> {{ $openAlerts }} peringatan sistem belum ditindaklanjuti.</span>
+            <a href="{{ route('system-status.index') }}" class="btn btn-sm btn-danger">Buka System Status</a>
+        </div>
+    @endif
+
     @if ($customers !== null)
         <section class="mb-4" aria-labelledby="dashboard-customer-heading">
             <div class="isp-section-head">
