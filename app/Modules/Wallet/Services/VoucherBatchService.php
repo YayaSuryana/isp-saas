@@ -115,6 +115,8 @@ class VoucherBatchService
 
                 $this->insertVouchers($batch, $qty, $onProgress);
 
+                VoucherBatchGenerated::dispatch($batch->tenant_id, $batch->id);
+
                 return new VoucherBatchResult($batch->id, $qty, $total, $debit, replayed: false);
             });
         } catch (DuplicateBatchRequest) {

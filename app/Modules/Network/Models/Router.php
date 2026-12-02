@@ -2,6 +2,7 @@
 
 namespace App\Modules\Network\Models;
 
+use App\Modules\Network\Services\RadiusProvisioner;
 use App\Shared\Tenancy\BelongsToBranch;
 use App\Shared\Tenancy\BelongsToTenant;
 use Database\Factories\Network\RouterFactory;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 
 #[Fillable(['tenant_id', 'branch_id', 'area_id', 'name', 'ip_address', 'api_port', 'api_user', 'api_password', 'status', 'last_sync_at', 'last_ping_at', 'stats'])]
 #[Hidden(['api_password'])]
@@ -21,6 +23,18 @@ class Router extends Model
 {
     /** @use HasFactory<RouterFactory> */
     use BelongsToBranch, BelongsToTenant, HasFactory, SoftDeletes;
+
+    /**
+     * Keeps the router registered as a RADIUS client in nas (S3.4).
+     */
+    protected static function booted(): void
+    {
+        $sync = fn (self $router) => DB::afterCommit(fn () => app(RadiusProvisioner::class)->syncRouter($router));
+
+        static::saved($sync);
+        static::deleted($sync);
+        static::restored($sync);
+    }
 
     /**
      * Get the attributes that should be cast.

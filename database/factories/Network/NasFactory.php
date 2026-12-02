@@ -21,7 +21,10 @@ class NasFactory extends Factory
     {
         return [
             'tenant_id' => Tenant::factory(),
-            'router_id' => fn (array $attributes) => Router::factory()->state(['tenant_id' => $attributes['tenant_id']]),
+            // Without model events: a saved Router registers its own nas row (S3.4).
+            'router_id' => fn (array $attributes) => Router::withoutEvents(
+                fn () => Router::factory()->create(['tenant_id' => $attributes['tenant_id']])->id,
+            ),
             'nasname' => fake()->unique()->localIpv4(),
             'shortname' => fake()->unique()->bothify('nas-##??'),
             'type' => 'other',
