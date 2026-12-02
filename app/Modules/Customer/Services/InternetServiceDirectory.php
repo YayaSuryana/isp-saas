@@ -29,6 +29,33 @@ class InternetServiceDirectory
         }
     }
 
+    /**
+     * Services billed every period: active and isolated ones (isolation is a
+     * consequence of not paying; the subscription goes on), activated at
+     * some time. Pending and terminated services are not billed.
+     *
+     * @return iterable<BillableService>
+     */
+    public function billable(): iterable
+    {
+        $services = InternetService::query()
+            ->whereIn('status', [CustomerStatus::Active->value, CustomerStatus::Isolated->value])
+            ->whereNotNull('installed_at')
+            ->orderBy('id')
+            ->cursor();
+
+        foreach ($services as $service) {
+            yield new BillableService(
+                $service->id,
+                $service->customer_id,
+                $service->billing_package_id,
+                (string) $service->billing_cycle,
+                CustomerStatus::from($service->status),
+                $service->installed_at->toDateTimeImmutable(),
+            );
+        }
+    }
+
     private function record(InternetService $service): InternetServiceRecord
     {
         return new InternetServiceRecord(
