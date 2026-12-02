@@ -79,8 +79,11 @@ Ukuran kerangka: sidebar 280 px, topbar dan blok brand 90 px, padding konten 32 
 | Dialog hapus | `x-isp.confirm-delete` | Ikon tong sampah dalam lingkaran merah muda, judul, nama data, penjelasan, tombol "Batal" (abu-abu) dan "Ya, hapus" (merah) sama lebar |
 | Modal | `x-isp.modal` | Radius 24 px, header dengan kotak ikon, footer berlatar abu-abu tipis |
 | Badge | `x-isp.badge` | Pil, latar terang, teks gelap tebal |
-| Form | `x-isp.form.input`, `.select`, `.textarea`, `.checkbox`, `.actions` | Label tebal, input radius 16 px, bantuan dan galat di bawah; tombol Batal (outline) dan Simpan (utama) di kanan |
-| Tab Settings | `isp-subnav` | Pil bergaris; tab aktif berlatar `--isp-text` dan teks putih |
+| Form | `x-isp.form.input`, `.select`, `.textarea`, `.checkbox`, `.actions` | Dibagi `isp-form__section`: di ≥ 992 px judul bagian dan catatan singkat di kolom kiri (15rem), isian di kanan (maks. 40rem); di bawahnya satu kolom. Label tebal, input radius 16 px, bantuan dan galat di bawah. Tombol Batal (outline) dan Simpan (utama) di footer panel berlatar abu-abu tipis |
+| Pilihan ganda | `isp-choice-grid`, `isp-choice` | Checkbox dalam kotak bergaris (grid minimal 11rem); tercentang berlatar `--isp-primary-soft` dan bergaris `--isp-primary-strong`; terkunci berteks abu-abu |
+| Avatar | `x-isp.avatar` (`size`: md 44 px, sm 36 px) | Inisial dua huruf di lingkaran oranye muda; dipakai di topbar dan tabel pengguna |
+| Tab Settings | `isp-subnav` | Pil bergaris berikon; tab aktif berlatar `--isp-text` dan teks putih. Di bawah 576 px membungkus ke baris berikutnya |
+| Halaman Settings | `core::settings.*` | Header halaman memuat nama bagian, deskripsi, dan tombol tambah. Tabel berjudul "Daftar …" dengan jumlah data; kolom cari (`isp-table-search`) atau filter (`isp-table-filter`, kirim otomatis saat berubah) di kanan kepala tabel. Kolom pertama: kotak ikon atau avatar di samping nama (`isp-cell-identity`). Ringkasan: kartu statistik langganan dan kartu pintasan data inti |
 | Login | `core::auth.login` | Kartu putih radius 24 px dengan blok brand |
 
 Komponen dari screenshot yang belum dibangun mengikuti bentuk di atas saat modulnya dibuat: modal kasir (`isp-modal-kasir`), input nominal (`isp-input-money`), filter segmen (`isp-segmented`), pemilih periode (`isp-date-range`), kartu agen (`isp-agent-card`), tabel ledger (`isp-table--ledger`). Isinya tetap mengikuti `admin-kasir.png` dan `admin-wallet.png`.

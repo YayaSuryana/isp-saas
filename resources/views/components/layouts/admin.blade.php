@@ -8,10 +8,6 @@
     $roleLabel = $user->roles
         ->map(fn ($role) => SystemRole::tryFrom($role->name)?->label() ?? $role->name)
         ->implode(', ');
-    $initials = collect(preg_split('/\s+/', trim($user->name)))
-        ->take(2)
-        ->map(fn (string $word) => mb_strtoupper(mb_substr($word, 0, 1)))
-        ->implode('');
 @endphp
 <x-layouts.base :title="$title" body-class="isp-app">
     <a href="#isp-main" class="sr-only sr-only-focusable isp-skip-link">Lewati ke konten</a>
@@ -69,7 +65,7 @@
                             <span class="isp-profile__role">{{ $roleLabel }}</span>
                         @endif
                     </span>
-                    <span class="isp-avatar" aria-hidden="true">{{ $initials }}</span>
+                    <x-isp.avatar :name="$user->name" />
                     <x-isp.icon name="keyboard_arrow_down" class="text-muted" />
                 </button>
                 <div class="dropdown-menu dropdown-menu-right" aria-labelledby="isp-profile-menu">

@@ -22,6 +22,7 @@ class OverviewController
             'branchCount' => $counts['branches'],
             'areaCount' => $counts['areas'],
             'activeUserCount' => $counts['activeUsers'],
+            'settingCount' => $counts['settings'],
         ]);
     }
 }

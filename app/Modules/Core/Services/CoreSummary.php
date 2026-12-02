@@ -4,6 +4,7 @@ namespace App\Modules\Core\Services;
 
 use App\Modules\Core\Models\Area;
 use App\Modules\Core\Models\Branch;
+use App\Modules\Core\Models\Setting;
 use App\Modules\Core\Models\User;
 use App\Shared\Tenancy\BranchContext;
 
@@ -16,7 +17,7 @@ class CoreSummary
     public function __construct(private BranchContext $branchContext) {}
 
     /**
-     * @return array{branches: int, areas: int, activeUsers: int}
+     * @return array{branches: int, areas: int, activeUsers: int, settings: int}
      */
     public function counts(): array
     {
@@ -26,6 +27,7 @@ class CoreSummary
                 ->count(),
             'areas' => Area::query()->count(),
             'activeUsers' => User::query()->where('is_active', true)->count(),
+            'settings' => Setting::query()->count(),
         ];
     }
 }
