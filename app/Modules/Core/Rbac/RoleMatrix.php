@@ -54,6 +54,7 @@ final class RoleMatrix
         'billing.reminder.send' => ['superadmin', 'admin_cabang', 'keuangan'],
         'core.role.manage' => ['superadmin', 'admin_cabang'],
         'billing.cashier' => ['keuangan'],
+        'core.alerts.manage' => ['superadmin', 'admin_cabang', 'noc'],
     ];
 
     /**

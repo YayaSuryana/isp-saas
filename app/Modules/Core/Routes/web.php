@@ -7,6 +7,7 @@ use App\Modules\Core\Http\Controllers\Settings\OverviewController;
 use App\Modules\Core\Http\Controllers\Settings\SettingController;
 use App\Modules\Core\Http\Controllers\Settings\TenantController;
 use App\Modules\Core\Http\Controllers\Settings\UserController;
+use App\Modules\Core\Http\Controllers\SystemStatusController;
 use App\Modules\Core\Models\Branch;
 use App\Modules\Core\Models\Tenant;
 use Illuminate\Support\Facades\Route;
@@ -17,6 +18,7 @@ Route::pattern('branch', '[0-9]+');
 Route::pattern('area', '[0-9]+');
 Route::pattern('user', '[0-9]+');
 Route::pattern('setting', '[0-9]+');
+Route::pattern('alert', '[0-9]+');
 
 Route::middleware('guest')->group(function () {
     Route::view('login', 'core::auth.login')->name('login');
@@ -26,7 +28,9 @@ Route::middleware('guest')->group(function () {
 Route::post('logout', [SessionController::class, 'destroy'])->middleware('auth')->name('logout');
 
 Route::middleware('auth')->group(function () {
-    Route::view('system-status', 'core::system-status')->name('system-status.index');
+    Route::get('system-status', [SystemStatusController::class, 'index'])->name('system-status.index');
+    Route::post('system-status/alerts/{alert}/retry', [SystemStatusController::class, 'retry'])->middleware('permission:core.alerts.manage')->name('system-status.alerts.retry');
+    Route::post('system-status/alerts/{alert}/dismiss', [SystemStatusController::class, 'dismiss'])->middleware('permission:core.alerts.manage')->name('system-status.alerts.dismiss');
     Route::view('search', 'core::search')->name('search');
 });
 

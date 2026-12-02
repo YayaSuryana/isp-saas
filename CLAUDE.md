@@ -55,6 +55,7 @@ Semua perintah dijalankan di container app.
 - Nyalakan: `docker compose up -d` (dengan worker dan scheduler: `docker compose --profile queue up -d`)
 - FreeRADIUS: `docker compose --profile radius up -d`, lalu `docker compose exec app php artisan radius:sync`; uji: `scripts/radius/smoke-test.sh`
 - Tagihan berulang: `docker compose exec app php artisan billing:run --sync` (tanpa `--sync` = lewat queue; terjadwal harian 00:15 WIB)
+- Isolir otomatis: `docker compose exec app php artisan billing:isolate` (terjadwal tiap 15 menit, tiap tenant sekali sehari setelah `billing.isolation_time`; `--force` jalankan ulang, `--sync` tanpa queue). Job gagal permanen tampil di System Status
 - GenieACS (MongoDB + GenieACS): nyalakan `docker compose --profile acs up -d`, matikan `docker compose --profile acs stop genieacs mongo`; sinkron perangkat `docker compose exec app php artisan acs:sync` (docs/integrasi.md bagian 8)
 - Jalankan tes: `docker compose exec app php artisan test`
 - Migrasi: `docker compose exec app php artisan migrate`

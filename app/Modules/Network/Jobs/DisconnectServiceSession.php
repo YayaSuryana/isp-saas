@@ -5,25 +5,31 @@ namespace App\Modules\Network\Jobs;
 use App\Modules\Network\Integrations\RouterConnection;
 use App\Modules\Network\Integrations\RouterDriver;
 use App\Modules\Network\Models\Router;
+use App\Shared\Queue\AlertsOnFailure;
+use App\Shared\Queue\FailureAlert;
+use App\Shared\Queue\Retry;
 use App\Shared\Tenancy\TenantContext;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
  * Cuts a PPPoE session so the customer reconnects and gets the current
  * RADIUS state (decision ISO-A). RADIUS is already correct when this runs;
  * if the router cannot be reached, the change applies at the next
- * reconnect, and the failure is logged after the last try.
+ * reconnect. Tries with backoff (ISO-E); after the last one the NOC gets
+ * an alert, because the customer keeps the old state until reconnecting.
  */
-class DisconnectServiceSession implements ShouldQueue
+class DisconnectServiceSession implements AlertsOnFailure, ShouldQueue
 {
     use Queueable;
 
-    public int $tries = 3;
+    public int $tries = Retry::TRIES;
 
-    public int $backoff = 10;
+    /** @var list<int> */
+    public array $backoff = Retry::BACKOFF;
+
+    public int $timeout = 60;
 
     public function __construct(
         public int $tenantId,
@@ -45,11 +51,11 @@ class DisconnectServiceSession implements ShouldQueue
         );
     }
 
-    public function failed(?Throwable $exception): void
+    public function failureAlert(Throwable $exception): FailureAlert
     {
-        Log::warning('Sesi PPPoE tidak bisa diputus; perubahan berlaku saat pelanggan tersambung ulang.', [
-            'tenant_id' => $this->tenantId, 'router_id' => $this->routerId, 'username' => $this->username,
-            'error' => $exception?->getMessage(),
-        ]);
+        return new FailureAlert(
+            $this->tenantId, 'router_disconnect', "Sesi PPPoE {$this->username} tidak bisa diputus",
+            "router_disconnect:{$this->routerId}:{$this->username}", ['username' => $this->username, 'router_id' => $this->routerId],
+        );
     }
 }

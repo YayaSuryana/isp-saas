@@ -67,7 +67,7 @@ class InternetServiceController
     public function isolate(Customer $customer, InternetService $internetService, InternetServiceStatus $status): RedirectResponse
     {
         return $this->act($customer, function () use ($status, $internetService): void {
-            if (! $status->isolate($internetService->id)) {
+            if (! $status->isolate($internetService->id, 'Isolir manual')) {
                 throw new CustomerActionException("Layanan {$internetService->code} tidak aktif, jadi tidak bisa diisolir.");
             }
         }, "Layanan {$internetService->code} diisolir; sesinya diputus agar tersambung ulang dengan profil isolir.");
@@ -76,7 +76,7 @@ class InternetServiceController
     public function restore(Customer $customer, InternetService $internetService, InternetServiceStatus $status): RedirectResponse
     {
         return $this->act($customer, function () use ($status, $internetService): void {
-            if (! $status->restore($internetService->id)) {
+            if (! $status->restore($internetService->id, 'Buka isolir manual')) {
                 throw new CustomerActionException("Layanan {$internetService->code} tidak sedang diisolir.");
             }
         }, "Isolir layanan {$internetService->code} dibuka.");

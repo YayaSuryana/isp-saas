@@ -18,7 +18,6 @@ use App\Shared\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 /**
@@ -119,7 +118,7 @@ class RadiusProvisioningTest extends TestCase
     {
         $this->fakeRouter()->resetCalls();
 
-        app(TenantContext::class)->run($this->tenantId, fn () => app(InternetServiceStatus::class)->isolate($this->service->id));
+        app(TenantContext::class)->run($this->tenantId, fn () => app(InternetServiceStatus::class)->isolate($this->service->id, 'tes'));
 
         $isolation = RadiusProvisioner::isolationGroup($this->tenantId);
         $this->assertSame($isolation, $this->groupOf('nus00001'));
@@ -128,7 +127,7 @@ class RadiusProvisioningTest extends TestCase
         $this->fakeRouter()->assertCalled('disconnectSession', fn (RecordedCall $call) => $call->arguments[0]->host === '10.20.1.1'
             && $call->arguments[0]->password === 'rahasia-api' && $call->arguments[1] === 'nus00001', times: 1);
 
-        app(TenantContext::class)->run($this->tenantId, fn () => app(InternetServiceStatus::class)->restore($this->service->id));
+        app(TenantContext::class)->run($this->tenantId, fn () => app(InternetServiceStatus::class)->restore($this->service->id, 'tes'));
 
         $this->assertSame(RadiusProvisioner::pppGroup($this->tenantId, $this->profile->id), $this->groupOf('nus00001'));
         $this->fakeRouter()->assertCalled('disconnectSession', times: 2);
@@ -138,10 +137,10 @@ class RadiusProvisioningTest extends TestCase
     {
         $status = app(InternetServiceStatus::class);
 
-        $this->assertTrue(app(TenantContext::class)->run($this->tenantId, fn () => $status->isolate($this->service->id)));
-        $this->assertFalse(app(TenantContext::class)->run($this->tenantId, fn () => $status->isolate($this->service->id)));
-        $this->assertTrue(app(TenantContext::class)->run($this->tenantId, fn () => $status->restore($this->service->id)));
-        $this->assertFalse(app(TenantContext::class)->run($this->tenantId, fn () => $status->restore($this->service->id)), 'Layanan aktif tidak bisa dipulihkan lagi.');
+        $this->assertTrue(app(TenantContext::class)->run($this->tenantId, fn () => $status->isolate($this->service->id, 'tes')));
+        $this->assertFalse(app(TenantContext::class)->run($this->tenantId, fn () => $status->isolate($this->service->id, 'tes')));
+        $this->assertTrue(app(TenantContext::class)->run($this->tenantId, fn () => $status->restore($this->service->id, 'tes')));
+        $this->assertFalse(app(TenantContext::class)->run($this->tenantId, fn () => $status->restore($this->service->id, 'tes')), 'Layanan aktif tidak bisa dipulihkan lagi.');
     }
 
     public function test_isolation_profile_and_limit_come_from_tenant_settings(): void
@@ -149,7 +148,7 @@ class RadiusProvisioningTest extends TestCase
         Setting::factory()->create(['tenant_id' => $this->tenantId, 'group' => 'network', 'key' => 'isolir_profile', 'value' => 'blokir-tagihan']);
         Setting::factory()->create(['tenant_id' => $this->tenantId, 'group' => 'network', 'key' => 'isolir_rate_limit', 'value' => '128k/128k']);
 
-        app(TenantContext::class)->run($this->tenantId, fn () => app(InternetServiceStatus::class)->isolate($this->service->id));
+        app(TenantContext::class)->run($this->tenantId, fn () => app(InternetServiceStatus::class)->isolate($this->service->id, 'tes'));
 
         $this->assertSame(
             ['Mikrotik-Group' => 'blokir-tagihan', 'Mikrotik-Rate-Limit' => '128k/128k'],
@@ -207,10 +206,9 @@ class RadiusProvisioningTest extends TestCase
         $this->assertSame(0, DB::table('nas')->where('router_id', $this->router->id)->count());
     }
 
-    public function test_unreachable_router_keeps_radius_correct_and_logs_after_last_try(): void
+    public function test_unreachable_router_keeps_radius_correct_and_alerts_after_last_try(): void
     {
         $this->fakeRouter()->markUnreachable('10.20.1.1');
-        Log::spy();
         $job = new DisconnectServiceSession($this->tenantId, $this->router->id, 'nus00001');
 
         try {
@@ -219,9 +217,10 @@ class RadiusProvisioningTest extends TestCase
         } catch (ConnectionFailedException) {
         }
 
-        $job->failed(new ConnectionFailedException('Router 10.20.1.1:8728 tidak bisa dihubungi.'));
+        $alert = $job->failureAlert(new ConnectionFailedException('Router 10.20.1.1:8728 tidak bisa dihubungi.'));
 
-        Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context) => str_contains($message, 'tersambung ulang') && $context['username'] === 'nus00001');
-        $this->assertSame(3, $job->tries);
+        $this->assertSame([$this->tenantId, 'router_disconnect', 'Sesi PPPoE nus00001 tidak bisa diputus', "router_disconnect:{$this->router->id}:nus00001"], [$alert->tenantId, $alert->type, $alert->title, $alert->dedupKey]);
+        $this->assertSame([5, [30, 120, 600, 1800]], [$job->tries, $job->backoff]);
+        $this->assertSame(RadiusProvisioner::pppGroup($this->tenantId, $this->profile->id), $this->groupOf('nus00001'), 'RADIUS tetap benar walau sesi tidak terputus.');
     }
 }

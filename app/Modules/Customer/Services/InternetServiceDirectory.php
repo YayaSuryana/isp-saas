@@ -56,6 +56,23 @@ class InternetServiceDirectory
         }
     }
 
+    /**
+     * Status of each given service in the active tenant; unknown ids are left out.
+     *
+     * @param  list<int>  $serviceIds
+     * @return array<int, CustomerStatus> service id => status
+     */
+    public function statuses(array $serviceIds): array
+    {
+        if ($serviceIds === []) {
+            return [];
+        }
+
+        return InternetService::query()->whereKey($serviceIds)->pluck('status', 'id')
+            ->map(fn (string $status): CustomerStatus => CustomerStatus::from($status))
+            ->all();
+    }
+
     private function record(InternetService $service): InternetServiceRecord
     {
         return new InternetServiceRecord(

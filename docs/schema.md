@@ -193,6 +193,31 @@ Append-only:
 - FK tanpa `ON DELETE CASCADE`.
 - `user_id` NULL untuk aksi sistem (job, scheduler).
 
+### Peringatan Sistem [TAMBAHAN]
+
+**system_alerts** [TAMBAHAN]
+
+| Kolom | Tipe | Kunci |
+|---|---|---|
+| id | bigint | PK |
+| tenant_id | bigint | FK → tenants.id |
+| type | varchar(50) | |
+| title | varchar(255) | |
+| dedup_key | varchar(255) | unik per tenant selama terbuka |
+| context | jsonb, NULL | |
+| error | text, NULL | |
+| failed_job_uuid | uuid, NULL | UUID di `failed_jobs` |
+| occurrences | integer | |
+| last_seen_at | timestamp | |
+| resolved_at | timestamp, NULL | |
+| resolved_by | bigint, NULL | FK → users.id |
+| resolution | varchar(20), NULL | |
+| created_at, updated_at | timestamp | |
+
+- Peringatan untuk NOC di System Status (keputusan ISO-F): job yang gagal setelah semua percobaan. `type`: `router_disconnect`, `radius_sync`, `isolation`, `restoration`.
+- Indeks unik parsial `(tenant_id, dedup_key) WHERE resolved_at IS NULL`: kegagalan berulang menambah `occurrences` dan memperbarui `failed_job_uuid` ke kegagalan terakhir.
+- `resolution`: `retried` (job diantre ulang lewat `queue:retry`) atau `dismissed`.
+
 ### Tabel Framework Laravel [TAMBAHAN]
 
 Diambil dari migration bawaan Laravel di `database/migrations`, tipe ditulis dalam padanan PostgreSQL. Tabel ini tidak memakai `tenant_id`.
@@ -408,6 +433,39 @@ Dipakai `Bus::batch()` untuk broadcast GAMAS bertahap.
 - Setiap webhook payment gateway yang diterima, apa pun hasilnya. Append-only (trigger menolak UPDATE dan DELETE), seperti `audit_logs`.
 - `payload` adalah body mentah tanpa field kartu (kunci `*card*`, `cvv`, `expiry`, dan sejenisnya dibuang; deret 13–19 angka disamarkan). `headers` tanpa `Authorization` dan cookie.
 - `result`: `recorded`, `duplicate`, `ignored` (status bukan `paid`), `rejected` (tanda tangan salah, 401), `error` (isi tak terbaca atau invoice tidak dikenal, 422).
+
+### Isolir Otomatis [TAMBAHAN]
+
+**isolation_runs** [TAMBAHAN]
+
+| Kolom | Tipe | Kunci |
+|---|---|---|
+| id | bigint | PK |
+| tenant_id | bigint | FK → tenants.id |
+| run_date | date | unik `(tenant_id, run_date)` |
+| isolations_queued | integer | |
+| restorations_queued | integer | |
+| created_at, updated_at | timestamp | |
+
+- Satu putaran isolir harian per tenant per tanggal lokal (zona tagihan tenant), keputusan ISO-C.
+
+**service_isolations** [TAMBAHAN]
+
+| Kolom | Tipe | Kunci |
+|---|---|---|
+| id | bigint | PK |
+| tenant_id | bigint | FK → tenants.id |
+| internet_service_id | bigint | FK → internet_services.id |
+| customer_id | bigint | FK → customers.id |
+| invoice_ids | jsonb | invoice yang menunggak saat diisolir |
+| isolated_at | timestamp | |
+| restored_at | timestamp, NULL | |
+| restore_reason | varchar(20), NULL | `paid`, `reconcile`, `manual` |
+| created_at, updated_at | timestamp | |
+
+- Isolir yang dibuat sistem (keputusan ISO-D). Isolir manual tidak punya baris, jadi pembayaran tidak membukanya.
+- Indeks unik parsial `(internet_service_id) WHERE restored_at IS NULL`: paling banyak satu isolir terbuka per layanan.
+- Sumber kebenaran status tetap `internet_services.status` (ISO-A).
 
 ### Buku Kas [TAMBAHAN]
 
