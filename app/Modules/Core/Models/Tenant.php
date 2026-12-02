@@ -72,4 +72,18 @@ class Tenant extends Model
     {
         return $this->hasMany(AuditLog::class);
     }
+
+    public function isExpired(): bool
+    {
+        return $this->expired_at !== null && $this->expired_at->isPast();
+    }
+
+    /**
+     * Users of an inactive or expired tenant cannot use the panel
+     * (decision K3, S2.5). Customer services are not affected.
+     */
+    public function isAccessible(): bool
+    {
+        return $this->is_active && ! $this->isExpired() && ! $this->trashed();
+    }
 }

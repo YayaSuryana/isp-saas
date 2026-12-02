@@ -2,8 +2,10 @@
 
 namespace App\Modules\Core\Models;
 
+use App\Modules\Core\Rbac\SystemRole;
 use App\Shared\Tenancy\BelongsToBranch;
 use App\Shared\Tenancy\BelongsToTenant;
+use App\Shared\Tenancy\TenantContext;
 use Database\Factories\Core\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -68,5 +70,18 @@ class User extends Authenticatable
     public function auditLogs(): HasMany
     {
         return $this->hasMany(AuditLog::class);
+    }
+
+    /**
+     * Superadmin is a global role assigned under the user's home tenant, so
+     * the check runs as that tenant whatever tenant is active.
+     */
+    public function isSuperadmin(): bool
+    {
+        return app(TenantContext::class)->run((int) $this->tenant_id, function (): bool {
+            $this->unsetRelation('roles');
+
+            return $this->hasRole(SystemRole::Superadmin->value);
+        });
     }
 }

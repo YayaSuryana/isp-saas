@@ -82,4 +82,41 @@ class BladeComponentsTest extends TestCase
             ->assertSee('<h1 class="isp-page-header__title">Billing</h1>', false)
             ->assertSee('isp-page-header__actions', false);
     }
+
+    public function test_form_input_links_help_and_error_to_the_field(): void
+    {
+        $this->withViewErrors(['code' => 'Kode cabang sudah dipakai.'])
+            ->blade('<x-isp.form.input name="code" label="Kode cabang" value="BDG-01" help="Unik di ISP ini." required />')
+            ->assertSee('<label for="field-code">Kode cabang', false)
+            ->assertSee('value="BDG-01"', false)
+            ->assertSee('class="form-control is-invalid"', false)
+            ->assertSee('aria-describedby="field-code-help field-code-error"', false)
+            ->assertSee('aria-invalid="true"', false)
+            ->assertSee('<div class="invalid-feedback" id="field-code-error">Kode cabang sudah dipakai.</div>', false);
+    }
+
+    public function test_password_input_never_echoes_a_value(): void
+    {
+        $this->blade('<x-isp.form.input name="password" type="password" label="Password" value="rahasia" />')
+            ->assertDontSee('rahasia');
+    }
+
+    public function test_form_select_marks_the_current_value(): void
+    {
+        $html = (string) $this->blade('<x-isp.form.select name="type" label="Tipe" :options="[\'string\' => \'Teks\', \'integer\' => \'Bilangan bulat\']" value="integer" placeholder="Pilih" />');
+
+        $this->assertStringContainsString('<option value="">Pilih</option>', $html);
+        $this->assertMatchesRegularExpression('/<option value="integer"\s+selected\s*>Bilangan bulat<\/option>/', $html);
+        $this->assertMatchesRegularExpression('/<option value="string"\s*>Teks<\/option>/', $html);
+    }
+
+    public function test_confirm_delete_posts_a_delete_form_from_its_modal(): void
+    {
+        $this->blade('<x-isp.confirm-delete id="hapus-1" name="Cabang Garut" action="/settings/branches/1" />')
+            ->assertSee('data-target="#hapus-1"', false)
+            ->assertSee('id="hapus-1"', false)
+            ->assertSee('action="/settings/branches/1"', false)
+            ->assertSee('name="_method" value="DELETE"', false)
+            ->assertSeeText('Cabang Garut');
+    }
 }

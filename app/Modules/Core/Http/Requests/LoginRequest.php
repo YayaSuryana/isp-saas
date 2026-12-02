@@ -3,6 +3,7 @@
 namespace App\Modules\Core\Http\Requests;
 
 use App\Modules\Core\Models\User;
+use App\Modules\Core\Services\TenantAccess;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -41,6 +42,7 @@ class LoginRequest extends FormRequest
     /**
      * Logs the user in. Inactive users are rejected with the same message as
      * a wrong password, so the response does not reveal which accounts exist.
+     * Users of an inactive or expired tenant are rejected afterwards.
      *
      * @throws ValidationException
      */
@@ -61,6 +63,28 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+
+        $this->ensureTenantIsAccessible();
+    }
+
+    /**
+     * Runs after the password matched, so the reason (inactive or expired
+     * tenant) is only shown to someone who knows the password.
+     *
+     * @throws ValidationException
+     */
+    private function ensureTenantIsAccessible(): void
+    {
+        $user = Auth::guard('web')->user();
+        $reason = $user instanceof User ? app(TenantAccess::class)->denialReason($user) : null;
+
+        if ($reason === null) {
+            return;
+        }
+
+        Auth::guard('web')->logout();
+
+        throw ValidationException::withMessages(['email' => $reason]);
     }
 
     /**

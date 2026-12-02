@@ -352,6 +352,18 @@ label {
     border-color: var(--isp-danger-border);
 }
 
+.alert-success {
+    color: var(--isp-success);
+    background-color: var(--isp-success-bg);
+    border-color: var(--isp-success-border);
+}
+
+.alert-warning {
+    color: var(--isp-warning-text);
+    background-color: var(--isp-warning-bg);
+    border-color: var(--isp-warning-border);
+}
+
 /* 4. isp- classes */
 
 /* Material Symbols Outlined icon (inline SVG), sized by font-size */
@@ -860,7 +872,12 @@ label {
     margin: 0 auto;
 }
 
-/* Modal */
+/* Modal. Reset text styles, since a modal may sit inside a table cell. */
+.isp-modal {
+    white-space: normal;
+    text-align: left;
+}
+
 .isp-modal .modal-header {
     align-items: center;
     padding: 1.25rem 1.5rem;
@@ -890,6 +907,175 @@ label {
 
 .isp-modal .modal-footer {
     padding: 1rem 1.5rem;
+}
+
+/* Settings sub-navigation: one link per Core screen */
+.isp-subnav {
+    display: flex;
+    gap: 0.25rem;
+    margin: 0 0 1.5rem;
+    padding: 0;
+    overflow-x: auto;
+    list-style: none;
+    border-bottom: 1px solid var(--isp-border);
+}
+
+.isp-subnav__link {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--isp-text-muted);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+}
+
+.isp-subnav__link:hover {
+    color: var(--isp-text);
+    text-decoration: none;
+}
+
+.isp-subnav__link:focus-visible {
+    outline: none;
+    box-shadow: var(--isp-focus-ring);
+}
+
+.isp-subnav__link.is-active {
+    color: var(--isp-secondary);
+    border-bottom-color: var(--isp-secondary);
+}
+
+/* Toolbar above a table: search and filters */
+.isp-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: flex-end;
+    padding: 1rem 1.25rem;
+    border-top: 1px solid var(--isp-border);
+}
+
+.isp-toolbar .form-group {
+    margin-bottom: 0;
+}
+
+.isp-toolbar .form-control,
+.isp-toolbar .custom-select {
+    width: 16rem;
+    max-width: 100%;
+}
+
+/* Forms in a panel */
+.isp-form {
+    max-width: 48rem;
+    padding: 1.5rem;
+}
+
+.isp-form__section + .isp-form__section {
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--isp-border);
+}
+
+.isp-form__section {
+    min-width: 0;
+}
+
+/* Floated so the legend sits inside the fieldset box instead of on its border */
+.isp-form__legend {
+    float: left;
+    width: 100%;
+    margin-bottom: 1rem;
+    padding: 0;
+    font-family: var(--isp-font-body);
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.isp-form__legend + * {
+    clear: both;
+}
+
+.isp-form__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 1.5rem;
+}
+
+.isp-flash {
+    margin-bottom: 1.5rem;
+}
+
+/* Text actions in a row: links and link-styled buttons look the same */
+.btn-link.isp-table__action {
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    vertical-align: baseline;
+    border: 0;
+}
+
+.isp-table__action + .isp-table__action,
+.isp-table__action + form,
+form + .isp-table__action {
+    margin-left: 1rem;
+}
+
+.isp-table__sub {
+    display: block;
+    font-size: 0.8125rem;
+    color: var(--isp-text-muted);
+}
+
+/* Area tree: indent by depth (--depth set inline) */
+.isp-tree-cell {
+    padding-left: calc(1rem + var(--depth, 0) * 1.5rem) !important;
+}
+
+.isp-tree-cell__branch {
+    color: var(--isp-neutral);
+    margin-right: 0.375rem;
+}
+
+/* Key-value pairs on the overview */
+.isp-dl {
+    display: grid;
+    grid-template-columns: minmax(10rem, max-content) 1fr;
+    gap: 0.625rem 1.5rem;
+    margin: 0;
+    padding: 1.25rem;
+}
+
+.isp-dl dt {
+    font-weight: 600;
+    color: var(--isp-text-muted);
+}
+
+.isp-dl dd {
+    margin: 0;
+}
+
+@media (max-width: 575.98px) {
+    .isp-subnav {
+        flex-wrap: wrap;
+        overflow-x: visible;
+    }
+
+    .isp-dl {
+        grid-template-columns: 1fr;
+        gap: 0.125rem;
+    }
+
+    .isp-dl dd {
+        margin-bottom: 0.625rem;
+    }
+
+    .isp-form {
+        padding: 1.25rem;
+    }
 }
 
 /* Login page */
