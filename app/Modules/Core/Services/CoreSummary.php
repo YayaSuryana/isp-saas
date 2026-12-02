@@ -30,4 +30,19 @@ class CoreSummary
             'settings' => Setting::query()->count(),
         ];
     }
+
+    /**
+     * Names of the branches the user may see, for labelling counts that
+     * other modules group by branch_id.
+     *
+     * @return array<int, string> branch id => name, ordered by name
+     */
+    public function branchNames(): array
+    {
+        return Branch::query()
+            ->when($this->branchContext->has(), fn ($query) => $query->whereKey($this->branchContext->id()))
+            ->orderBy('name')
+            ->pluck('name', 'id')
+            ->all();
+    }
 }
