@@ -12,7 +12,7 @@
     <x-isp.page-header :title="'Batch Voucher #'.$batch->id"
         :description="($profile?->name ?? 'Profil terhapus').' · '.$batch->qty.' voucher · '.$rupiah((string) $batch->getRawOriginal('total_price')).' · '.$batch->created_at->translatedFormat('j M Y H:i')">
         <x-slot:actions>
-            <a href="{{ route('billing.index', array_filter(['wallet' => $wallet?->id])) }}" class="btn btn-outline-secondary"><x-isp.icon name="arrow_back" />Kembali</a>
+            <a href="{{ route('billing.wallet.index', array_filter(['wallet' => $wallet?->id])) }}" class="btn btn-outline-secondary"><x-isp.icon name="arrow_back" />Kembali</a>
             <button type="button" class="btn btn-primary" onclick="window.print()"><x-isp.icon name="print" />Cetak</button>
         </x-slot:actions>
     </x-isp.page-header>

@@ -90,4 +90,14 @@ final class Rupiah
     {
         return self::roundDown(bcadd($value, '0.5', self::WORK_SCALE));
     }
+
+    /**
+     * "Rp329.000" (same display as the Wallet screens); cents only when present.
+     */
+    public static function format(string $amount): string
+    {
+        [$whole, $cents] = explode('.', bcadd($amount, '0', 2));
+
+        return 'Rp'.number_format((int) $whole, 0, ',', '.').($cents === '00' ? '' : ','.$cents);
+    }
 }

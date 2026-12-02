@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Modules\Billing\Models\BillingPackage;
+use App\Modules\Billing\Models\CashAccount;
 use App\Modules\Core\Models\Area;
 use App\Modules\Core\Models\Branch;
 use App\Modules\Core\Models\Tenant;
@@ -230,6 +231,8 @@ class DemoSeeder extends Seeder
             }
         }
 
+        $this->seedCashAccounts($tenant, array_values($branches));
+
         $users = [];
 
         foreach ($definition['users'] as $localPart => [$name, $role, $branchCode]) {
@@ -260,6 +263,11 @@ class DemoSeeder extends Seeder
     private function completeExistingTenant(Tenant $tenant, array $definition, TenantContext $tenantContext): void
     {
         $tenantContext->run($tenant->id, function () use ($tenant, $definition): void {
+            if (! CashAccount::query()->exists()) {
+                $this->seedCashAccounts($tenant, Branch::query()->orderByDesc('is_main')->orderBy('id')->get()->all());
+                $this->command?->info("Tenant {$definition['name']} dilengkapi: akun kas loket.");
+            }
+
             if (HotspotProfile::query()->exists()) {
                 $this->command?->info("Tenant {$definition['name']} sudah lengkap, dilewati.");
 
@@ -322,6 +330,29 @@ class DemoSeeder extends Seeder
             if ($walletDefinition['batch'] !== null) {
                 [$profileIndex, $qty] = $walletDefinition['batch'];
                 app(VoucherBatchService::class)->generate($owner->id, $profiles[$profileIndex]->id, $qty, "demo-batch:{$definition['domain']}:{$wallet->code}");
+            }
+        }
+    }
+
+    /**
+     * A cash drawer per branch (default for the cashier) and a bank account
+     * at the main branch, so the Kasir modal has payment methods.
+     *
+     * @param  list<Branch>  $branches
+     */
+    private function seedCashAccounts(Tenant $tenant, array $branches): void
+    {
+        foreach ($branches as $branch) {
+            CashAccount::query()->create([
+                'tenant_id' => $tenant->id, 'branch_id' => $branch->id, 'name' => 'Kas Tunai Loket '.$branch->name,
+                'balance' => 0, 'is_default' => true, 'is_active' => true,
+            ]);
+
+            if ($branch->is_main) {
+                CashAccount::query()->create([
+                    'tenant_id' => $tenant->id, 'branch_id' => $branch->id, 'name' => 'Rekening Operasional', 'bank_name' => 'BCA',
+                    'account_number' => '1234567890', 'balance' => 0, 'is_default' => false, 'is_active' => true,
+                ]);
             }
         }
     }

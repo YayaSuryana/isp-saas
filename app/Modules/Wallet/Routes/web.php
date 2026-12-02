@@ -10,12 +10,12 @@ Route::pattern('wallet', '[0-9]+');
 Route::pattern('batch', '[0-9]+');
 
 /*
- * Billing menu (S3.7): reseller deposits and vouchers. Named billing.* so the
- * Billing menu stays active. Invoices join this menu in the Billing module
- * session.
+ * Billing menu (S3.7): reseller deposits and vouchers, the "Wallet & Voucher"
+ * tab. Named billing.* so the Billing menu stays active. /billing itself is
+ * the invoice tab of the Billing module (decision PAY-J).
  */
 Route::middleware('auth')->prefix('billing')->name('billing.')->group(function () {
-    Route::get('/', DepositController::class)->middleware('permission:wallet.view')->name('index');
+    Route::get('wallet', DepositController::class)->middleware('permission:wallet.view')->name('wallet.index');
 
     Route::post('wallets/{wallet}/topups', TopUpController::class)
         ->middleware('can:topup,wallet')->name('wallets.topups.store');

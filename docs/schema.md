@@ -384,6 +384,30 @@ Dipakai `Bus::batch()` untuk broadcast GAMAS bertahap.
 - Indeks unik `(tenant_id, gateway, reference_number)` mencegah webhook ganda tercatat dua kali.
 - `gateway` berisi nama payment gateway, atau `manual` untuk pembayaran di kasir, sehingga tidak pernah NULL dan indeks unik tetap berlaku.
 - `received_by` NULL untuk pembayaran dari webhook.
+- `status`: `success` (hanya pembayaran yang benar-benar diterima yang dicatat). Satu invoice boleh punya beberapa pembayaran (cicilan); invoice menjadi `paid` saat jumlahnya mencapai `total`.
+- Kasir: `amount` = yang dibukukan (paling banyak sisa tagihan); uang yang diserahkan dan kembalian di `gateway_response.kasir` (`tendered`, `change`); `payment_method` `tunai` atau `transfer` menurut akun kas. Gateway: `amount` = uang yang masuk; kelebihan ditandai di `notes`.
+- `gateway_response` tidak pernah memuat data kartu (dibersihkan `CardDataRedactor`).
+
+**payment_webhook_logs** [TAMBAHAN]
+
+| Kolom | Tipe | Kunci |
+|---|---|---|
+| id | bigint | PK |
+| tenant_id | bigint | FK → tenants.id |
+| gateway | varchar(50) | |
+| reference_number | varchar(100), NULL | indeks `(tenant_id, gateway, reference_number)` |
+| signature_valid | boolean | |
+| http_status | smallint | |
+| payload | text | |
+| headers | jsonb, NULL | |
+| result | varchar(20) | |
+| payment_id | bigint, NULL | FK → payments.id |
+| error | text, NULL | |
+| created_at | timestamp | |
+
+- Setiap webhook payment gateway yang diterima, apa pun hasilnya. Append-only (trigger menolak UPDATE dan DELETE), seperti `audit_logs`.
+- `payload` adalah body mentah tanpa field kartu (kunci `*card*`, `cvv`, `expiry`, dan sejenisnya dibuang; deret 13–19 angka disamarkan). `headers` tanpa `Authorization` dan cookie.
+- `result`: `recorded`, `duplicate`, `ignored` (status bukan `paid`), `rejected` (tanda tangan salah, 401), `error` (isi tak terbaca atau invoice tidak dikenal, 422).
 
 ### Buku Kas [TAMBAHAN]
 

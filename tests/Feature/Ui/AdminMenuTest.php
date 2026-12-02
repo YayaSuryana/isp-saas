@@ -66,7 +66,8 @@ class AdminMenuTest extends TestCase
         foreach ($this->allMenuItems() as $item) {
             $allowed = in_array($item['label'], $expectedMenus, true);
 
-            $this->get(route($item['route']))->assertStatus($allowed ? 200 : 403);
+            // Billing sends a Reseller (no billing.view) on to its Wallet & Voucher tab.
+            $this->followingRedirects()->get(route($item['route']))->assertStatus($allowed ? 200 : 403);
         }
     }
 
