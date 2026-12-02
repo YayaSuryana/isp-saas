@@ -24,4 +24,9 @@ class TenantDirectory
     {
         return Tenant::query()->whereKey($tenantId)->exists();
     }
+
+    public function name(int $tenantId): ?string
+    {
+        return Tenant::query()->whereKey($tenantId)->value('name');
+    }
 }

@@ -11,6 +11,13 @@ use App\Modules\Core\Models\Branch;
 use App\Modules\Core\Models\Tenant;
 use Illuminate\Support\Facades\Route;
 
+// Numeric ids only: anything else is a 404, not a database error.
+Route::pattern('tenant', '[0-9]+');
+Route::pattern('branch', '[0-9]+');
+Route::pattern('area', '[0-9]+');
+Route::pattern('user', '[0-9]+');
+Route::pattern('setting', '[0-9]+');
+
 Route::middleware('guest')->group(function () {
     Route::view('login', 'core::auth.login')->name('login');
     Route::post('login', [SessionController::class, 'store'])->name('login.store');

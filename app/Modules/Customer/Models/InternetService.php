@@ -3,6 +3,7 @@
 namespace App\Modules\Customer\Models;
 
 use App\Modules\Customer\Services\CustomerStatus;
+use App\Modules\Customer\Services\CustomerStatusResolver;
 use App\Modules\Customer\Services\InternetServiceChanged;
 use App\Shared\Tenancy\BelongsToTenant;
 use Database\Factories\Customer\InternetServiceFactory;
@@ -26,6 +27,10 @@ class InternetService extends Model
      */
     protected static function booted(): void
     {
+        $refreshCustomer = fn (self $service) => app(CustomerStatusResolver::class)->refresh($service->customer_id);
+        static::saved($refreshCustomer);
+        static::deleted($refreshCustomer);
+
         static::created(fn (self $service) => InternetServiceChanged::dispatch(
             $service->tenant_id, $service->id, $service->router_id, $service->username, CustomerStatus::from($service->status), null,
         ));
