@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['tenant_id', 'customer_id', 'gamas_id', 'invoice_id', 'channel', 'template', 'payload', 'status', 'attempts', 'sent_at', 'error'])]
+#[Fillable(['tenant_id', 'customer_id', 'gamas_id', 'invoice_id', 'broadcast_id', 'dedup_key', 'channel', 'template', 'payload', 'status', 'attempts', 'sent_at', 'error'])]
 #[UseFactory(NotificationLogFactory::class)]
 class NotificationLog extends Model
 {

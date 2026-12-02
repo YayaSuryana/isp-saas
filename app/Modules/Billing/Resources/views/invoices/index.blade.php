@@ -6,7 +6,15 @@
     $operator = auth()->user()->name;
 @endphp
 <x-layouts.admin title="Tagihan & Kasir">
-    <x-isp.page-header title="Manajemen Tagihan & Kasir" description="Tagihan pelanggan per periode, pembayaran di loket kasir, dan struk pembayaran." />
+    <x-isp.page-header title="Manajemen Tagihan & Kasir" description="Tagihan pelanggan per periode, pembayaran di loket kasir, dan struk pembayaran.">
+        @can('billing.reminder.send')
+            <x-slot:actions>
+                <button type="button" class="btn btn-outline-primary" data-toggle="modal" data-target="#reminder-modal" @disabled($unpaidCount === 0)>
+                    <x-isp.icon name="campaign" />Kirim Pengingat Massal (WhatsApp)
+                </button>
+            </x-slot:actions>
+        @endcan
+    </x-isp.page-header>
     <x-isp.billing-tabs active="invoices" />
     <x-isp.flash />
     @error('cashier')
@@ -193,4 +201,18 @@
             </x-isp.modal>
         @endforeach
     @endif
+    @can('billing.reminder.send')
+        <x-isp.modal id="reminder-modal" title="Kirim pengingat massal" :subtitle="'Periode '.$periodLabel($period)" icon="campaign">
+            <p>Pengingat WhatsApp dikirim ke <strong class="isp-num">{{ $unpaidCount }}</strong> tagihan belum lunas di periode ini, bertahap sesuai jeda siaran.</p>
+            <p class="text-muted small mb-0">Tagihan yang sudah diingatkan hari ini dilewati, dan pelanggan tanpa nomor WhatsApp dicatat sebagai dilewati.</p>
+            <x-slot:footer>
+                <form method="POST" action="{{ route('billing.reminders.store') }}">
+                    @csrf
+                    <input type="hidden" name="period" value="{{ $period->format('Y-m') }}">
+                    <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary">Kirim pengingat</button>
+                </form>
+            </x-slot:footer>
+        </x-isp.modal>
+    @endcan
 </x-layouts.admin>

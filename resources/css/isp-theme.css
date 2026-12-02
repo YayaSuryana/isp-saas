@@ -2118,3 +2118,171 @@ label {
     flex-wrap: wrap;
     gap: 0.5rem;
 }
+
+/* Panel content with the panel's inner spacing. */
+.isp-panel__body {
+    padding: 1.5rem;
+}
+
+.isp-prewrap {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.isp-facts--single {
+    grid-template-columns: 1fr;
+}
+
+.isp-facts__wide {
+    grid-column: 1 / -1;
+}
+
+/* Tickets: status line under the page header. */
+.isp-ticket-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.isp-ticket-status a.isp-badge {
+    text-decoration: none;
+}
+
+/* Ticket conversation; internal notes stand out. */
+.isp-thread {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.isp-thread__item {
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--isp-border);
+}
+
+.isp-thread__item--internal {
+    background-color: var(--isp-warning-bg);
+}
+
+.isp-thread__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+    color: var(--isp-text-muted);
+}
+
+.isp-thread__meta strong {
+    color: var(--isp-text);
+}
+
+.isp-thread__message {
+    margin: 0.375rem 0 0;
+}
+
+.isp-thread__form {
+    padding: 1.5rem;
+}
+
+.isp-thread__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.isp-thread__actions .form-group {
+    margin-bottom: 0;
+}
+
+/* Active GAMAS above the ticket list (teknisi-taskboard.png). */
+.isp-gamas-banner {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    padding: 1rem 1.5rem;
+    color: var(--isp-text);
+    background-color: var(--isp-surface);
+    border: 1px solid var(--isp-danger-text);
+    border-radius: var(--isp-radius-xl);
+    box-shadow: var(--isp-shadow-sm);
+}
+
+.isp-gamas-banner:hover,
+.isp-gamas-banner:focus-visible {
+    color: var(--isp-text);
+    text-decoration: none;
+    background-color: var(--isp-danger-bg);
+}
+
+.isp-gamas-banner__body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.isp-gamas-banner__label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--isp-danger-text);
+}
+
+.isp-gamas-banner__title {
+    font-weight: 700;
+}
+
+.isp-gamas-banner__meta {
+    font-size: 0.8125rem;
+    color: var(--isp-text-muted);
+}
+
+.isp-broadcast__summary {
+    margin: 0.75rem 0 0.25rem;
+    font-size: 0.875rem;
+}
+
+/* Tables whose rows become stacked cards on phones (tickets, GAMAS):
+   the first cell is the title, the others follow with their label. */
+@media (max-width: 767.98px) {
+    .isp-table-stack thead {
+        display: none;
+    }
+
+    .isp-table-stack tbody tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 1rem;
+        padding: 1rem 1.5rem;
+        border-top: 1px solid var(--isp-border);
+    }
+
+    .isp-table-stack tbody td {
+        display: block;
+        padding: 0;
+        border: 0;
+    }
+
+    .isp-table-stack tbody td:first-child {
+        flex-basis: 100%;
+    }
+
+    .isp-table-stack tbody td[data-label]::before {
+        display: block;
+        margin-bottom: 0.125rem;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--isp-text-muted);
+        content: attr(data-label);
+    }
+}

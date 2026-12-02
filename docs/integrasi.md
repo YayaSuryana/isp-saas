@@ -257,3 +257,19 @@ Aturan job:
 | Redis | `appendonly yes` (`appendfsync everysec`), `noeviction` |
 
 Router yang tidak terjangkau tidak membatalkan isolir: RADIUS sudah benar, dan profil baru berlaku saat pelanggan tersambung ulang.
+
+## 11. Siaran WhatsApp bertahap (GAMAS dan pengingat tagihan)
+
+`MessageDriver::send()` dipanggil satu pesan per penerima oleh `Helpdesk\Services\BroadcastService` (keputusan NTF-A sampai NTF-F di PROGRESS.md). Batching dan jeda tugas antrean, bukan driver (bagian 3).
+
+| Hal | Aturan |
+|---|---|
+| Batch | `helpdesk.broadcast_batch_size` pesan per job `SendBroadcastBatch` (bawaan 50) |
+| Jeda | Batch berikutnya diantre `helpdesk.broadcast_batch_delay` detik (bawaan 60) + acak 0..`broadcast_jitter` (bawaan 15) setelah batch selesai. Berantai, jadi jeda tetap walau worker tertinggal; worker tidak tidur |
+| Anti ganda | `notification_logs.dedup_key` unik per tenant; baris diambil `pending → sending` dalam satu UPDATE yang juga memastikan siaran belum dibatalkan |
+| Galat | `ConnectionFailedException` → `pending` lagi sampai `broadcast_max_attempts` (bawaan 3), lalu `failed`. `RejectedException` / nomor tidak valid → `failed`. `TimeoutException` atau galat lain saat mengirim → `uncertain`, tidak dikirim ulang |
+| Pembatalan | Siaran `cancelled`; sisa `pending` → `cancelled`; pesan yang sedang dikirim tetap selesai |
+| Job hilang | `helpdesk:broadcasts-resume` tiap menit: siaran yang batch-nya telat > 120 detik diantre ulang; baris `sending` > 10 menit → `uncertain`; siaran GAMAS `preparing` > 5 menit disiapkan ulang |
+| Gagal permanen | Job batch dan penyiapan menerapkan `AlertsOnFailure`: peringatan NOC di System Status |
+
+`FakeMessageDriver` mencatat waktu aplikasi (`now()`) setiap kirim di `RecordedCall::calledAt`, sehingga tes dengan `Carbon::setTestNow` bisa memeriksa jarak antar batch.

@@ -28,6 +28,22 @@ class UserDirectory
             ->all();
     }
 
+    /**
+     * Active Teknisi of the active tenant, for ticket assignment: those of
+     * the branch and those without a branch (R1).
+     *
+     * @return array<int, string> user id => name, by name
+     */
+    public function technicians(?int $branchId = null): array
+    {
+        return User::role(SystemRole::Teknisi->value)
+            ->where('is_active', true)
+            ->when($branchId !== null, fn ($query) => $query->where(fn ($query) => $query->where('branch_id', $branchId)->orWhereNull('branch_id')))
+            ->orderBy('name')
+            ->pluck('name', 'id')
+            ->all();
+    }
+
     public function isReseller(Authenticatable $user): bool
     {
         return $user instanceof User && $user->hasRole(SystemRole::Reseller->value);
