@@ -37,7 +37,8 @@ if (app && toggle) {
 
 /**
  * A select with data-isp-filter-by="<id of another select>" only offers the
- * options whose data-branch matches that select (area per branch). The
+ * options whose data-parent (or data-branch) matches that select: area per
+ * branch, PPP profile per router. The
  * server validates the pair again; this only saves a wrong pick.
  */
 document.querySelectorAll('select[data-isp-filter-by]').forEach((select) => {
@@ -48,8 +49,9 @@ document.querySelectorAll('select[data-isp-filter-by]').forEach((select) => {
     }
 
     const apply = () => {
-        select.querySelectorAll('option[data-branch]').forEach((option) => {
-            const visible = source.value !== '' && option.dataset.branch === source.value;
+        select.querySelectorAll('option[data-branch], option[data-parent]').forEach((option) => {
+            const parent = option.dataset.parent ?? option.dataset.branch;
+            const visible = source.value !== '' && parent === source.value;
 
             option.hidden = !visible;
             option.disabled = !visible;

@@ -1702,6 +1702,59 @@ label {
     }
 }
 
+/* Stat card used as a filter link (Customers) */
+.isp-stat-link {
+    display: block;
+    height: 100%;
+    color: inherit;
+    border-radius: var(--isp-radius-lg);
+}
+
+.isp-stat-link:hover {
+    color: inherit;
+    text-decoration: none;
+}
+
+.isp-stat-link:hover .isp-stat-card {
+    border-color: var(--isp-primary);
+}
+
+.isp-stat-link:focus-visible {
+    outline: none;
+    box-shadow: var(--isp-focus-ring);
+}
+
+.isp-stat-link.is-active .isp-stat-card {
+    border: 2px solid var(--isp-primary-strong);
+}
+
+/* Detail page: facts panel above a full-width table */
+.isp-detail {
+    display: grid;
+    gap: 1.5rem;
+}
+
+.isp-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: 1rem 1.5rem;
+    margin: 0;
+    padding: 1.5rem;
+}
+
+.isp-facts dt {
+    margin-bottom: 0.125rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--isp-text-muted);
+}
+
+.isp-facts dd {
+    margin: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
 /* Login page */
 .isp-auth {
     display: flex;

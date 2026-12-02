@@ -5,6 +5,10 @@ use App\Modules\Wallet\Http\Controllers\TopUpController;
 use App\Modules\Wallet\Http\Controllers\VoucherBatchController;
 use Illuminate\Support\Facades\Route;
 
+// Numeric ids only: anything else is a 404, not a database error.
+Route::pattern('wallet', '[0-9]+');
+Route::pattern('batch', '[0-9]+');
+
 /*
  * Billing menu (S3.7): reseller deposits and vouchers. Named billing.* so the
  * Billing menu stays active. Invoices join this menu in the Billing module
