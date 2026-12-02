@@ -9,7 +9,7 @@ Sumber: `docs/decisions.md` (Integrasi eksternal, GenieACS), `docs/scope.md` (at
 | Interface | Modul | Namespace | Fake |
 |---|---|---|---|
 | `RouterDriver` | Network | `App\Modules\Network\Integrations` | `FakeRouterDriver` |
-| `AcsDriver` | Device | `App\Modules\Device\Integrations` | `FakeAcsDriver` |
+| `AcsDriver` | Device | `App\Modules\Device\Integrations` | `FakeAcsDriver`; nyata: `GenieAcsDriver` (bagian 8) |
 | `MessageDriver` | Helpdesk | `App\Modules\Helpdesk\Integrations` | `FakeMessageDriver` |
 | `PaymentGateway` | Billing | `App\Modules\Billing\Integrations` | `FakePaymentGateway` |
 
@@ -53,7 +53,7 @@ Satu server GenieACS melayani semua tenant (`acs_devices.genieacs_id` unik globa
 
 | Method | Hasil | Aturan |
 |---|---|---|
-| `listDevices()` | `list<AcsDevice>` (id, serialNumber, vendor, productClass, softwareVersion, macAddress, lastInformAt) | ID unik |
+| `listDevices()` | `list<AcsDevice>` (id, serialNumber, vendor, productClass, softwareVersion, macAddress, lastInformAt, pppoeUsername) | ID unik. `pppoeUsername` adalah akun PPPoE yang tersimpan di ONT, `null` bila tidak dilaporkan; dipakai menautkan perangkat ke layanan (ACS-B) |
 | `deviceStatus(deviceId)` | `DeviceStatus` (deviceId, online, lastInformAt, ssid, uptimeSeconds) | Dasar status online/offline (`acs_devices.last_inform_at`) |
 | `setWifi(deviceId, WifiSettings)` | `AcsTask` (id, deviceId, status) | SSID 1–32 karakter, password 8–63. Perangkat online: `Done` dan `deviceStatus` langsung menampilkan SSID baru. Perangkat offline: `Queued`, berlaku saat inform berikutnya |
 | `reboot(deviceId)` | `AcsTask` | Aturan kirim sama dengan `setWifi` |
@@ -133,3 +133,88 @@ Turunan untuk Fake ada di `tests/Feature/Integrations/Fake/` dan berjalan di set
 3. Tambah turunan kontrak, mis. `tests/Feature/Integrations/Real/MikrotikRouterDriverContractTest extends RouterDriverContract`, yang mengisi hook dari variabel lingkungan uji (router lab, GenieACS uji, sandbox gateway) dan memanggil `markTestSkipped()` bila variabel itu kosong. Tes ini tidak boleh mengubah perangkat produksi.
 4. Pilih driver per lingkungan lewat `.env`, mis. `INTEGRATION_ROUTER_DRIVER=mikrotik`.
 5. Bila kontrak perlu diubah, ubah dokumen ini, kelas kontrak, dan semua driver bersama-sama.
+
+## 8. Driver GenieACS (`genieacs`)
+
+`App\Modules\Device\Integrations\GenieAcsDriver` memakai NBI REST GenieACS 1.2 lewat HTTP client Laravel. Keputusan ACS-A sampai ACS-G di PROGRESS.md.
+
+### Menyalakan dan mematikan GenieACS
+
+GenieACS dan MongoDB ada di profile Compose `acs`; MongoDB hanya dipakai GenieACS.
+
+```bash
+docker compose --profile acs up -d            # nyalakan (image GenieACS dibangun dari docker/genieacs saat pertama)
+docker compose --profile acs stop genieacs mongo   # matikan, data MongoDB tetap di volume mongodata
+docker compose --profile acs down             # hentikan dan hapus kontainer profile (volume tetap)
+```
+
+| Layanan | Image | `mem_limit` | Port |
+|---|---|---|---|
+| `mongo` | `mongo:7` (cache WiredTiger 0,25 GB) | 256m | tidak dibuka ke host |
+| `genieacs` | `saas-isp-genieacs:1.2` (npm `genieacs` 1.2.16 di `node:22`) | 256m | CWMP `7547` dan FS `7567` untuk ONT; NBI `127.0.0.1:7557` dan `genieacs:7557` di jaringan Docker |
+
+Satu kontainer menjalankan `genieacs-cwmp`, `genieacs-nbi`, dan `genieacs-fs` dengan satu worker per layanan (`ACS_CWMP_WORKERS`, `ACS_NBI_WORKERS`, `ACS_FS_WORKERS`; bawaan GenieACS satu worker per CPU). Terukur ±150 MiB. UI GenieACS tidak dijalankan. ONT diarahkan ke `http://<alamat server>:7547/` sebagai ACS URL.
+
+Lalu pilih driver di `.env`: `INTEGRATION_ACS_DRIVER=genieacs` dan `GENIEACS_NBI_URL` (`http://genieacs:7557` di Docker, `http://127.0.0.1:7557` dari host).
+
+### Perilaku
+
+| Bagian | NBI | Aturan |
+|---|---|---|
+| `listDevices` | `GET /devices/?projection=…&sort={"_id":1}&limit=500&skip=…` | Semua halaman dibaca. Projection hanya `_id`, `_deviceId`, `_lastInform`, dan path di `config/acs-parameters.php` |
+| `deviceStatus` | `GET /devices/?query={"_id":…}` | Online bila `_lastInform` dalam `GENIEACS_ONLINE_WITHIN_MINUTES` (bawaan 10) menit terakhir (ACS-D). Hasil kosong = `RejectedException` |
+| `setWifi` | baca perangkat, lalu `POST /devices/{id}/tasks?timeout=10000&connection_request` dengan `setParameterValues` SSID dan password | 200 = `Done`, 202 = `Queued`, 404/400 = `RejectedException` |
+| `reboot` | `POST …/tasks?…&connection_request` dengan `reboot` | Sama |
+
+- Waktu: connect 3 detik, total 20 detik, GenieACS menunggu perangkat 10 detik (`GENIEACS_TASK_TIMEOUT_MS`) sebelum menjawab 202.
+- Bacaan dicoba ulang 2 kali (jeda 300 ms) bila koneksi gagal. Task tidak pernah dikirim ulang, karena reboot yang terkirim dua kali me-reboot dua kali.
+- Galat: gagal saat menghubungkan (termasuk cURL "Connection timed out") = `ConnectionFailedException`; tidak ada jawaban setelah permintaan terkirim (cURL "Operation timed out") = `TimeoutException`; HTTP 5xx = `ConnectionFailedException`.
+- Pesan galat ditulis driver sendiri dan tidak memuat isi permintaan, jadi password Wi-Fi tidak masuk log atau respons. `WifiSettings` menyembunyikan password dari dump; parameter password ditandai `#[SensitiveParameter]`.
+
+### Parameter TR-069 per vendor (`config/acs-parameters.php`)
+
+Vendor dikenali dari `DeviceID.Manufacturer` (potongan teks, tanpa beda huruf besar-kecil): `zte` → ZTE, `huawei` → Huawei, `fiberhome` → Fiberhome. Vendor lain memakai `default` dan namanya disimpan apa adanya. Setiap field punya daftar path kandidat:
+
+| Field | Path pertama | ZTE | Huawei | Fiberhome |
+|---|---|---|---|---|
+| SSID | `…LANDevice.1.WLANConfiguration.1.SSID` | sama | sama | sama |
+| Password Wi-Fi | — | `…WLANConfiguration.1.KeyPassphrase` | `…WLANConfiguration.1.PreSharedKey.1.PreSharedKey` | `…WLANConfiguration.1.PreSharedKey.1.KeyPassphrase` |
+| Username PPPoE | `…WANDevice.1.WANConnectionDevice.{1,2,3}.WANPPPConnection.1.Username` | sama | sama | sama |
+| MAC | `…WANPPPConnection.1.MACAddress`, lalu MAC LAN | sama | sama | sama |
+| Versi software, uptime | `InternetGatewayDevice.DeviceInfo.SoftwareVersion`, `.UpTime` | sama | sama | sama |
+
+Membaca memakai path pertama yang dilaporkan perangkat. Menulis memakai path pertama yang dilaporkan perangkat, atau path pertama di daftar bila tidak ada.
+
+**Perlu diverifikasi di perangkat.** Path di atas adalah path TR-098 yang umum untuk ZTE F6xx, Huawei HG8xxx, dan Fiberhome AN55xx (ACS-C), belum dicocokkan dengan ONT lapangan. Path berbeda antar model dan firmware; periksa di data perangkat GenieACS (`GET /devices/?query={"_id":"…"}`) lalu ubah config, tanpa mengubah kode.
+
+### Sinkron `acs_devices`
+
+`App\Modules\Device\Jobs\SyncAcsDevices` dijadwalkan setiap 10 menit (nama `acs-sync`, butuh worker dan scheduler: `docker compose --profile queue up -d`). Jalankan langsung dengan `php artisan acs:sync`.
+
+- Perangkat ditautkan ke tenant, pelanggan, dan layanan lewat username PPPoE di ONT yang sama dengan `internet_services.username` (ACS-B). Yang tidak cocok atau tanpa username tidak disimpan, karena `acs_devices.customer_id` wajib; jumlahnya dicetak dan dicatat di log.
+- Kolom yang diisi: `genieacs_id` (kunci upsert), serial, MAC (dinormalkan; nilai yang bukan MAC menjadi `null`), vendor, `product_class`, versi software, `last_inform_at`.
+- Perangkat yang hilang dari GenieACS tetap di `acs_devices` dengan waktu inform terakhirnya.
+
+### Aksi ONT dan audit
+
+`App\Modules\Device\Services\OntActions` (`setWifi`, `reboot`) adalah pintu untuk modul lain dan UI nanti. Berjalan di tenant aktif; pemanggil memeriksa `device.ont.configure` atau `device.ont.reboot`. Aksi yang diterima GenieACS (`Done` atau `Queued`) dicatat di `audit_logs`:
+
+| Aksi | `action` | `new_values` |
+|---|---|---|
+| Ubah Wi-Fi | `ont_wifi_changed` | `ssid`, `wifi_password_changed: true`, `genieacs_id`, `task_id`, `task_status` (tanpa password) |
+| Reboot | `ont_rebooted` | `genieacs_id`, `task_id`, `task_status` |
+
+Galat driver diteruskan ke pemanggil dan tidak dicatat.
+
+### Tes
+
+- `tests/Feature/Integrations/GenieAcs/GenieAcsDriverContractTest`: `AcsDriverContract` terhadap driver nyata dengan NBI tiruan (`FakeGenieAcsNbi`, `Http::fake`), di setiap `php artisan test` (ACS-E). `GenieAcsDriverTest` menguji pemetaan vendor, halaman, jendela online, galat, coba ulang, dan password.
+- `tests/Feature/Integrations/Real/GenieAcsLiveContractTest`: kontrak yang sama terhadap GenieACS nyata, hanya bila variabel berikut diisi (perangkat online diubah SSID dan password-nya lalu di-reboot; pakai ONT lab, bukan milik pelanggan):
+
+```bash
+docker compose exec -e ACS_TEST_URL=http://genieacs:7557 \
+  -e ACS_TEST_ONLINE_DEVICE=<_id ONT yang menjawab connection request> \
+  -e ACS_TEST_OFFLINE_DEVICE=<_id ONT yang mati> \
+  app php artisan test tests/Feature/Integrations/Real/GenieAcsLiveContractTest.php
+```
+
