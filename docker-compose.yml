@@ -127,6 +127,54 @@ services:
     mem_limit: 128m
     restart: unless-stopped
 
+  # GenieACS untuk TR-069 (Driver GenieACS, keputusan ACS-A). Nyalakan dengan
+  # --profile acs; matikan dengan: docker compose --profile acs stop genieacs mongo
+  # MongoDB hanya dipakai GenieACS, bukan oleh aplikasi.
+  mongo:
+    image: mongo:7
+    profiles: ["acs"]
+    command: ["mongod", "--wiredTigerCacheSizeGB", "0.25", "--quiet"]
+    volumes:
+      - mongodata:/data/db
+    mem_limit: 256m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  genieacs:
+    build:
+      context: ./docker/genieacs
+    image: saas-isp-genieacs:1.2
+    profiles: ["acs"]
+    environment:
+      GENIEACS_MONGODB_CONNECTION_URL: mongodb://mongo:27017/genieacs
+      # Bawaan GenieACS: satu worker per CPU untuk tiap layanan. Satu worker cukup untuk
+      # lingkungan ini dan menjaga kontainer di bawah mem_limit; naikkan di produksi.
+      GENIEACS_CWMP_WORKER_PROCESSES: ${ACS_CWMP_WORKERS:-1}
+      GENIEACS_NBI_WORKER_PROCESSES: ${ACS_NBI_WORKERS:-1}
+      GENIEACS_FS_WORKER_PROCESSES: ${ACS_FS_WORKERS:-1}
+    ports:
+      # CWMP dan FS dihubungi ONT pelanggan; NBI hanya untuk aplikasi (localhost dan jaringan Docker).
+      - "${ACS_CWMP_PORT:-7547}:7547"
+      - "${ACS_FS_PORT:-7567}:7567"
+      - "127.0.0.1:${ACS_NBI_PORT:-7557}:7557"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    mem_limit: 256m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:7557/devices?projection=_id').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
 volumes:
   pgdata:
   redisdata:
+  mongodata:

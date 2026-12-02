@@ -61,4 +61,25 @@ class InternetServiceDirectory
             ->mapWithKeys(fn ($row): array => [(int) $row->router_id => ['running' => (int) $row->running, 'active' => (int) $row->active]])
             ->all();
     }
+
+    /**
+     * Owner of each PPPoE username, across all tenants (usernames are unique
+     * globally). For linking ONTs reported by GenieACS to a customer service
+     * (decision ACS-B), which runs outside any tenant.
+     *
+     * @param  list<string>  $usernames
+     * @return array<string, array{tenantId: int, customerId: int, serviceId: int}> username => owner
+     */
+    public function ownersOfUsernames(array $usernames): array
+    {
+        if ($usernames === []) {
+            return [];
+        }
+
+        return DB::table('internet_services')
+            ->whereIn('username', array_values(array_unique($usernames)))
+            ->get(['id', 'tenant_id', 'customer_id', 'username'])
+            ->mapWithKeys(fn ($row): array => [$row->username => ['tenantId' => (int) $row->tenant_id, 'customerId' => (int) $row->customer_id, 'serviceId' => (int) $row->id]])
+            ->all();
+    }
 }

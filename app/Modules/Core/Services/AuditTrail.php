@@ -57,6 +57,17 @@ class AuditTrail
     }
 
     /**
+     * An action on a record that is not a create, update or delete, e.g. an
+     * ONT reboot. Values listed in SECRET_ATTRIBUTES are never stored.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    public function action(Model $model, string $action, array $values = []): void
+    {
+        $this->write($action, $model, [], $values);
+    }
+
+    /**
      * Fills and saves the model, then records only the attributes that
      * changed. Nothing is recorded when nothing changed.
      *
