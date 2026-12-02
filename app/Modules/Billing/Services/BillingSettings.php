@@ -24,6 +24,8 @@ use InvalidArgumentException;
  * | penalty_grace_days | 3 | days after the due date without penalty |
  * | isolation_grace_days | 3 | days after the due date before auto-isolation (ISO-B) |
  * | isolation_time | 01:00 | local time (HH:MM) of the daily isolation run (ISO-C) |
+ * | reminder_days_before | 3 | remind unpaid invoices due within this many days (NTF-F) |
+ * | reminder_time | 09:00 | local time (HH:MM) of the daily reminder run |
  */
 final readonly class BillingSettings
 {
@@ -39,6 +41,8 @@ final readonly class BillingSettings
         public int $penaltyGraceDays,
         public int $isolationGraceDays = 3,
         public string $isolationTime = '01:00',
+        public int $reminderDaysBefore = 3,
+        public string $reminderTime = '09:00',
     ) {}
 
     public static function forTenant(int $tenantId): self
@@ -68,6 +72,8 @@ final readonly class BillingSettings
             $valid('penalty_grace_days', '3', fn (string $value): int => self::integer($value, 0, 60)),
             $valid('isolation_grace_days', '3', fn (string $value): int => self::integer($value, 0, 60)),
             $valid('isolation_time', '01:00', fn (string $value): string => self::time($value)),
+            $valid('reminder_days_before', '3', fn (string $value): int => self::integer($value, 0, 30)),
+            $valid('reminder_time', '09:00', fn (string $value): string => self::time($value)),
         );
     }
 

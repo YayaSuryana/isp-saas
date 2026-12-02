@@ -110,4 +110,56 @@ class CustomerDirectory
             ->map(fn ($id): int => (int) $id)
             ->all();
     }
+
+    /**
+     * Customers of the area with at least one active internet service, for
+     * GAMAS notices (decision NTF-D: isolated services are left out). Tenant
+     * wide: a GAMAS reaches every customer of the area.
+     *
+     * @return iterable<array{id: int, name: string, phone: ?string}>
+     */
+    public function reachableInArea(int $areaId): iterable
+    {
+        $customers = Customer::query()
+            ->where('area_id', $areaId)
+            ->whereIn('id', InternetService::query()->select('customer_id')->where('status', CustomerStatus::Active->value))
+            ->orderBy('id')
+            ->cursor();
+
+        foreach ($customers as $customer) {
+            yield ['id' => $customer->id, 'name' => $customer->name, 'phone' => $customer->phone];
+        }
+    }
+
+    public function countReachableInArea(int $areaId): int
+    {
+        return Customer::query()
+            ->where('area_id', $areaId)
+            ->whereIn('id', InternetService::query()->select('customer_id')->where('status', CustomerStatus::Active->value))
+            ->count();
+    }
+
+    /**
+     * Branch and area of a visible customer.
+     *
+     * @return array{branchId: int, areaId: int}|null
+     */
+    public function locationOf(int $customerId): ?array
+    {
+        $customer = Customer::query()->find($customerId, ['id', 'branch_id', 'area_id']);
+
+        return $customer === null ? null : ['branchId' => (int) $customer->branch_id, 'areaId' => (int) $customer->area_id];
+    }
+
+    /**
+     * Visible customers for a picker: name and code, by name.
+     *
+     * @return array<int, string> customer id => "Name (CODE)"
+     */
+    public function options(): array
+    {
+        return Customer::query()->orderBy('name')->get(['id', 'name', 'code'])
+            ->mapWithKeys(fn (Customer $customer): array => [$customer->id => "{$customer->name} ({$customer->code})"])
+            ->all();
+    }
 }

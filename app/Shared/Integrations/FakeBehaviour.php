@@ -107,7 +107,7 @@ trait FakeBehaviour
      */
     protected function record(string $method, array $arguments): void
     {
-        $this->recordedCalls[] = new RecordedCall($method, $arguments, microtime(true));
+        $this->recordedCalls[] = new RecordedCall($method, $arguments, (float) now()->format('U.u'));
 
         if ($this->delayMilliseconds > 0) {
             usleep($this->delayMilliseconds * 1000);

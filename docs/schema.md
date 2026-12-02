@@ -449,6 +449,17 @@ Dipakai `Bus::batch()` untuk broadcast GAMAS bertahap.
 
 - Satu putaran isolir harian per tenant per tanggal lokal (zona tagihan tenant), keputusan ISO-C.
 
+**reminder_runs** [TAMBAHAN]
+
+| Kolom | Tipe | Kunci |
+|---|---|---|
+| id | bigint | PK |
+| tenant_id | bigint | FK → tenants.id |
+| run_date | date | unik `(tenant_id, run_date)` |
+| created_at, updated_at | timestamp | |
+
+- Satu putaran pengingat tagihan harian per tenant per tanggal lokal (NTF-F).
+
 **service_isolations** [TAMBAHAN]
 
 | Kolom | Tipe | Kunci |
@@ -868,10 +879,15 @@ Notifikasi (pengingat tagihan, kwitansi, broadcast GAMAS) dijalankan lewat queue
 | description | text | |
 | priority | varchar(20) | |
 | status | varchar(20) | |
+| due_at [TAMBAHAN] | timestamp, NULL | batas SLA |
+| gamas_id [TAMBAHAN] | bigint, NULL | FK → gamas.id |
 | resolved_at [TAMBAHAN] | timestamp, NULL | |
 | created_at, updated_at, deleted_at | timestamp | |
 
 `resolved_at` − `created_at` = waktu penyelesaian untuk pengukuran SLA.
+- Kode `TIK-00001` per tenant. `priority`: `critical`, `high`, `normal`; `status`: `open`, `in_progress`, `resolved` (TKT-A, TKT-C).
+- `due_at` = `created_at` + jam SLA prioritas (`helpdesk.sla_hours_*`), dihitung ulang saat prioritas berubah (TKT-B). Indeks `(tenant_id, status, due_at)`.
+- `gamas_id`: tiket bagian dari gangguan massal; selesai otomatis saat GAMAS pulih (GMS-C).
 
 **ticket_replies**
 
@@ -900,6 +916,8 @@ Notifikasi (pengingat tagihan, kwitansi, broadcast GAMAS) dijalankan lewat queue
 | resolved_at | timestamp | |
 | created_at, updated_at | timestamp | |
 
+- `status`: `active` (berlangsung) atau `resolved` (pulih). Waktu diisi dalam zona tagihan tenant dan disimpan UTC (GMS-A).
+
 **notification_logs** [TAMBAHAN]
 
 | Kolom | Tipe | Kunci |
@@ -919,6 +937,29 @@ Notifikasi (pengingat tagihan, kwitansi, broadcast GAMAS) dijalankan lewat queue
 | created_at, updated_at | timestamp | |
 
 - Satu baris per pesan per penerima. Dipakai untuk melihat siapa yang sudah menerima broadcast GAMAS dan mengapa pengiriman gagal.
+- Kolom tambahan [TAMBAHAN]: `broadcast_id` (bigint, NULL, FK → notification_broadcasts.id; indeks `(broadcast_id, status)`) dan `dedup_key` (varchar, NULL). Indeks unik parsial `(tenant_id, dedup_key) WHERE dedup_key IS NOT NULL`: pesan yang sama tidak pernah dibuat dua kali (NTF-C). Contoh kunci: `gamas:{id}:down:{customer}`, `gamas:{id}:recovered:{customer}`, `reminder:{invoice}:due`, `reminder:{invoice}:manual:{Ymd}`, `payment:{id}`.
+- `status`: `pending`, `sending`, `sent`, `failed`, `uncertain` (timeout atau worker mati saat mengirim; tidak dikirim ulang), `skipped` (tanpa nomor), `cancelled`. `template` = jenis siaran (`gamas_down`, `gamas_recovered`, `billing_reminder`) atau `payment_receipt`. `payload` = `recipient`, `body`, `provider_message_id`.
+
+**notification_broadcasts** [TAMBAHAN]
+
+| Kolom | Tipe | Kunci |
+|---|---|---|
+| id | bigint | PK |
+| tenant_id | bigint | FK → tenants.id |
+| kind | varchar(30) | `gamas_down`, `gamas_recovered`, `billing_reminder` |
+| gamas_id | bigint, NULL | FK → gamas.id |
+| status | varchar(20) | `preparing`, `sending`, `completed`, `cancelled` |
+| batch_size | integer | |
+| batch_delay | integer | detik |
+| jitter | integer | detik |
+| max_attempts | smallint | |
+| batches_sent | integer | |
+| next_batch_at | timestamp, NULL | indeks `(status, next_batch_at)` |
+| started_at, finished_at, cancelled_at | timestamp, NULL | |
+| created_by, cancelled_by | bigint, NULL | FK → users.id |
+| created_at, updated_at | timestamp | |
+
+- Siaran bertahap (NTF-A, NTF-B). Pengaturan batch disalin dari pengaturan tenant saat siaran dibuat. Penerimanya baris `notification_logs`.
 - Diberi nama `notification_logs` karena Laravel punya tabel `notifications` bawaan dengan skema berbeda.
 
 ## 8. Gis

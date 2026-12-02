@@ -12,8 +12,10 @@ use App\Shared\Tenancy\TenantContext;
  * Sends one message through MessageDriver and records it in
  * notification_logs, for other modules (e.g. the payment receipt from
  * Billing). MessageDriver is not idempotent, so a message is identified by
- * a key: once a message with that key was sent, sending it again does
- * nothing (a retried job does not message the customer twice).
+ * a key (notification_logs.dedup_key, unique per tenant): once a message
+ * with that key was sent, sending it again does nothing (a retried job does
+ * not message the customer twice). Many messages at once go through
+ * BroadcastService instead.
  */
 class NotificationSender
 {
@@ -36,14 +38,14 @@ class NotificationSender
     public function sendWhatsApp(int $tenantId, string $key, string $template, string $phone, string $body, ?int $customerId = null, ?int $invoiceId = null): bool
     {
         return $this->tenantContext->run($tenantId, function () use ($key, $template, $phone, $body, $customerId, $invoiceId): bool {
-            $log = NotificationLog::query()->where('template', $template)->where('payload->key', $key)->latest('id')->first();
+            $log = NotificationLog::query()->where('dedup_key', $key)->first();
 
             if ($log?->status === self::SENT) {
                 return false;
             }
 
             $log ??= NotificationLog::query()->create([
-                'customer_id' => $customerId, 'invoice_id' => $invoiceId, 'channel' => 'whatsapp', 'template' => $template,
+                'customer_id' => $customerId, 'invoice_id' => $invoiceId, 'dedup_key' => $key, 'channel' => 'whatsapp', 'template' => $template,
                 'payload' => ['key' => $key, 'recipient' => $phone, 'body' => $body], 'status' => self::PENDING, 'attempts' => 0,
             ]);
 

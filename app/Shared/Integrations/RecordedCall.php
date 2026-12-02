@@ -3,7 +3,9 @@
 namespace App\Shared\Integrations;
 
 /**
- * One call made to a fake driver.
+ * One call made to a fake driver. calledAt is the application clock in
+ * seconds (now(), so Carbon::setTestNow moves it), e.g. to check the gaps
+ * between broadcast batches.
  */
 final readonly class RecordedCall
 {

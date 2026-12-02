@@ -2,6 +2,7 @@
 
 namespace App\Modules\Billing\Http\Controllers;
 
+use App\Modules\Billing\Jobs\SendBillingReminders;
 use App\Modules\Billing\Models\BillingPackage;
 use App\Modules\Billing\Models\CashAccount;
 use App\Modules\Billing\Models\Invoice;
@@ -81,6 +82,7 @@ class InvoiceController
             'periods' => collect(range(0, 11))->map(fn (int $back) => $today->startOfMonth()->subMonthsNoOverflow($back)),
             'status' => $status,
             'search' => $search,
+            'unpaidCount' => $base()->where('status', InvoiceStatus::Unpaid->value)->count(),
         ]);
     }
 
@@ -110,6 +112,30 @@ class InvoiceController
         $left = Rupiah::subtract(Rupiah::of((string) $invoice->getRawOriginal('total')), Rupiah::of($paid));
 
         return bccomp($left, '0', 2) < 0 ? '0.00' : $left;
+    }
+
+    /**
+     * Payment reminders by hand (billing.reminder.send, decision NTF-F): the
+     * unpaid invoices of the period the user can see, sent in the background
+     * through the broadcast path; at most once per invoice per day.
+     */
+    public function remind(Request $request): RedirectResponse
+    {
+        $settings = BillingSettings::forTenant($request->user()->tenant_id);
+        $period = preg_match('/^(\d{4})-(\d{2})$/', (string) $request->input('period'), $match) === 1 && (int) $match[2] >= 1 && (int) $match[2] <= 12
+            ? CarbonImmutable::create((int) $match[1], (int) $match[2], 1, 0, 0, 0, $settings->timezone)
+            : CarbonImmutable::now($settings->timezone)->startOfMonth();
+
+        $ids = $this->visible()->where('period_year', $period->year)->where('period_month', $period->month)
+            ->where('status', InvoiceStatus::Unpaid->value)->orderBy('id')->pluck('id')->map(fn ($id): int => (int) $id)->all();
+
+        if ($ids === []) {
+            return back()->with('status', 'Tidak ada tagihan belum lunas di periode ini.');
+        }
+
+        SendBillingReminders::dispatch($request->user()->tenant_id, $ids, $request->user()->id);
+
+        return back()->with('status', count($ids).' pengingat WhatsApp diantrekan dan dikirim bertahap. Tagihan yang sudah diingatkan hari ini dilewati.');
     }
 
     /**
