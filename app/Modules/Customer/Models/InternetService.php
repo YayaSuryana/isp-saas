@@ -2,6 +2,8 @@
 
 namespace App\Modules\Customer\Models;
 
+use App\Modules\Customer\Services\CustomerStatus;
+use App\Modules\Customer\Services\InternetServiceChanged;
 use App\Shared\Tenancy\BelongsToTenant;
 use Database\Factories\Customer\InternetServiceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -18,6 +20,34 @@ class InternetService extends Model
 {
     /** @use HasFactory<InternetServiceFactory> */
     use BelongsToTenant, HasFactory;
+
+    /**
+     * Every change reaches RADIUS through InternetServiceChanged (S3.4).
+     */
+    protected static function booted(): void
+    {
+        static::created(fn (self $service) => InternetServiceChanged::dispatch(
+            $service->tenant_id, $service->id, $service->router_id, $service->username, CustomerStatus::from($service->status), null,
+        ));
+
+        static::updated(function (self $service): void {
+            if (! $service->wasChanged(['username', 'password', 'status', 'static_ip', 'router_id', 'profile_id'])) {
+                return;
+            }
+
+            $previousUsername = $service->getOriginal('username');
+
+            InternetServiceChanged::dispatch(
+                $service->tenant_id, $service->id, (int) $service->getOriginal('router_id'), $service->username,
+                CustomerStatus::from($service->status), CustomerStatus::from($service->getOriginal('status')),
+                $previousUsername !== $service->username ? $previousUsername : null,
+            );
+        });
+
+        static::deleted(fn (self $service) => InternetServiceChanged::dispatch(
+            $service->tenant_id, $service->id, $service->router_id, $service->username, null, CustomerStatus::from($service->status), deleted: true,
+        ));
+    }
 
     /**
      * Get the attributes that should be cast.

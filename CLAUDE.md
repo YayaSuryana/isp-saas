@@ -35,7 +35,7 @@
 
 ## Target terukur
 
-- Angka target performa ada di docs/performa.md (dibuat belakangan).
+- Angka target performa dan hasil ukurnya ada di docs/performa.md.
 
 ## Cara kerja
 
@@ -53,6 +53,7 @@
 Semua perintah dijalankan di container app.
 
 - Nyalakan: `docker compose up -d` (dengan worker dan scheduler: `docker compose --profile queue up -d`)
+- FreeRADIUS: `docker compose --profile radius up -d`, lalu `docker compose exec app php artisan radius:sync`; uji: `scripts/radius/smoke-test.sh`
 - Jalankan tes: `docker compose exec app php artisan test`
 - Migrasi: `docker compose exec app php artisan migrate`
 - Composer: `docker compose exec app composer install`

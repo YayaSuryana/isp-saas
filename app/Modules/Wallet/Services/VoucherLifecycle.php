@@ -30,11 +30,14 @@ class VoucherLifecycle
     }
 
     /**
+     * Expires due vouchers and announces them (VouchersExpired) so RADIUS
+     * stops accepting them.
+     *
      * @return int number of vouchers that became expired
      */
     public function expireDue(DateTimeInterface $now): int
     {
-        return DB::update(<<<'SQL'
+        $expired = array_map(fn (object $row): string => $row->username, DB::select(<<<'SQL'
             UPDATE vouchers AS v
             SET status = ?, updated_at = ?
             FROM voucher_batches AS b
@@ -42,6 +45,13 @@ class VoucherLifecycle
             WHERE v.batch_id = b.id
               AND v.status = ?
               AND v.used_at + make_interval(mins => p.validity_minutes) <= ?
-            SQL, [VoucherStatus::Expired->value, now(), VoucherStatus::Used->value, $now]);
+            RETURNING v.username
+            SQL, [VoucherStatus::Expired->value, now(), VoucherStatus::Used->value, $now]));
+
+        if ($expired !== []) {
+            VouchersExpired::dispatch($expired);
+        }
+
+        return count($expired);
     }
 }
