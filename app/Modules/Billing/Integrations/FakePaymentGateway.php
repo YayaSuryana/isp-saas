@@ -56,6 +56,20 @@ class FakePaymentGateway implements PaymentGateway
         return ['payload' => $payload, 'headers' => [self::SIGNATURE_HEADER => hash_hmac('sha256', $payload, self::SECRET)]];
     }
 
+    /**
+     * Any JSON body signed like a real webhook, e.g. with extra fields a real
+     * gateway sends (card data) or an amount that differs from the charge.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{payload: string, headers: array<string, string>}
+     */
+    public function signedWebhook(array $data): array
+    {
+        $payload = (string) json_encode($data);
+
+        return ['payload' => $payload, 'headers' => [self::SIGNATURE_HEADER => hash_hmac('sha256', $payload, self::SECRET)]];
+    }
+
     public function createCharge(ChargeRequest $request): Charge
     {
         $this->record(__FUNCTION__, [$request]);

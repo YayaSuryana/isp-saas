@@ -57,7 +57,7 @@ class DepositPageTest extends CoreScreenTestCase
     {
         $this->signIn($this->userWithRole(SystemRole::Keuangan));
 
-        $this->get(route('billing.index'))->assertOk()
+        $this->get(route('billing.wallet.index'))->assertOk()
             ->assertSeeText('Manajemen Deposit')
             ->assertSeeText('Rp560.000')
             ->assertSeeText('2 agen terdaftar')
@@ -74,7 +74,7 @@ class DepositPageTest extends CoreScreenTestCase
     {
         $this->signIn($this->reseller);
 
-        $this->get(route('billing.index'))->assertOk()
+        $this->get(route('billing.wallet.index'))->assertOk()
             ->assertSeeText('Saldo Wallet Anda')
             ->assertSeeText('Rp500.000')
             ->assertDontSeeText('Siti Aminah')
@@ -82,7 +82,7 @@ class DepositPageTest extends CoreScreenTestCase
             ->assertDontSee('id="topup-modal"', false)
             ->assertSee('id="batch-modal"', false);
 
-        $this->get(route('billing.index', ['wallet' => $this->lowWallet->id]))->assertForbidden();
+        $this->get(route('billing.wallet.index', ['wallet' => $this->lowWallet->id]))->assertForbidden();
     }
 
     public function test_low_balance_threshold_comes_from_settings(): void
@@ -90,7 +90,7 @@ class DepositPageTest extends CoreScreenTestCase
         Setting::factory()->create(['tenant_id' => $this->tenant->id, 'group' => 'wallet', 'key' => 'low_balance_threshold', 'value' => '50000']);
         $this->signIn($this->userWithRole(SystemRole::Keuangan));
 
-        $this->get(route('billing.index'))->assertOk()
+        $this->get(route('billing.wallet.index'))->assertOk()
             ->assertSeeText('Saldo di bawah Rp50.000')
             ->assertSeeText('0 agen')
             ->assertDontSeeText('Saldo Rendah (1)');
@@ -101,10 +101,10 @@ class DepositPageTest extends CoreScreenTestCase
         app(TenantContext::class)->run($this->tenant->id, fn () => app(VoucherBatchService::class)->generate($this->reseller->id, $this->profile->id, 5, 'req-ledger'));
         $this->signIn($this->userWithRole(SystemRole::Keuangan));
 
-        $this->get(route('billing.index', ['wallet' => $this->ownWallet->id, 'type' => 'debit']))->assertOk()
+        $this->get(route('billing.wallet.index', ['wallet' => $this->ownWallet->id, 'type' => 'debit']))->assertOk()
             ->assertSeeText('Batch voucher Voucher 1 Hari × 5')
             ->assertDontSeeText('Setoran awal');
-        $this->get(route('billing.index', ['wallet' => $this->ownWallet->id, 'type' => 'credit']))->assertOk()
+        $this->get(route('billing.wallet.index', ['wallet' => $this->ownWallet->id, 'type' => 'credit']))->assertOk()
             ->assertSeeText('Setoran awal')
             ->assertDontSeeText('Batch voucher Voucher 1 Hari × 5');
     }
@@ -116,7 +116,7 @@ class DepositPageTest extends CoreScreenTestCase
         $form = ['amount' => '250000', 'method' => 'transfer', 'note' => 'BCA 0012', 'token' => (string) Str::uuid()];
 
         $this->post(route('billing.wallets.topups.store', $this->lowWallet), $form)
-            ->assertRedirect(route('billing.index', ['wallet' => $this->lowWallet->id]))
+            ->assertRedirect(route('billing.wallet.index', ['wallet' => $this->lowWallet->id]))
             ->assertSessionHas('status', fn (string $message) => str_contains($message, 'Top-up Rp250.000 untuk RSL-002 tercatat'));
         $this->post(route('billing.wallets.topups.store', $this->lowWallet), $form)
             ->assertSessionHas('status', fn (string $message) => str_contains($message, 'sudah tercatat sebelumnya'));
@@ -150,7 +150,7 @@ class DepositPageTest extends CoreScreenTestCase
 
         foreach ([SystemRole::Noc, SystemRole::Eksekutif] as $role) {
             $this->signIn($this->userWithRole($role));
-            $this->get(route('billing.index'))->assertOk()->assertDontSee('id="topup-modal"', false)->assertDontSee('id="batch-modal"', false);
+            $this->get(route('billing.wallet.index'))->assertOk()->assertDontSee('id="topup-modal"', false)->assertDontSee('id="batch-modal"', false);
             $this->post(route('billing.wallets.topups.store', $this->ownWallet), $form)->assertForbidden();
             $this->post(route('billing.voucher-batches.store', $this->ownWallet), ['hotspot_profile_id' => $this->profile->id, 'qty' => 1, 'request_id' => (string) Str::uuid()])->assertForbidden();
         }
@@ -184,9 +184,9 @@ class DepositPageTest extends CoreScreenTestCase
     {
         $this->signIn($this->userWithRole(SystemRole::Keuangan));
 
-        $this->from(route('billing.index', ['wallet' => $this->lowWallet->id]))
+        $this->from(route('billing.wallet.index', ['wallet' => $this->lowWallet->id]))
             ->post(route('billing.voucher-batches.store', $this->lowWallet), ['form' => 'batch', 'hotspot_profile_id' => $this->profile->id, 'qty' => 20, 'request_id' => (string) Str::uuid()])
-            ->assertRedirect(route('billing.index', ['wallet' => $this->lowWallet->id]))
+            ->assertRedirect(route('billing.wallet.index', ['wallet' => $this->lowWallet->id]))
             ->assertSessionHasErrors(['qty' => 'Saldo wallet tidak cukup: saldo Rp60.000,00, debit Rp80.000,00.']);
 
         $this->assertSame(0, DB::table('voucher_batches')->count());
@@ -222,7 +222,7 @@ class DepositPageTest extends CoreScreenTestCase
         $foreign = ResellerWallet::factory()->create(['balance' => 0]);
         $this->signIn($this->userWithRole(SystemRole::Superadmin));
 
-        $this->get(route('billing.index', ['wallet' => $foreign->id]))->assertNotFound();
+        $this->get(route('billing.wallet.index', ['wallet' => $foreign->id]))->assertNotFound();
         $this->post(route('billing.wallets.topups.store', $foreign), ['amount' => '1000', 'method' => 'tunai', 'token' => (string) Str::uuid()])->assertNotFound();
     }
 
@@ -230,7 +230,7 @@ class DepositPageTest extends CoreScreenTestCase
     {
         $this->signIn($this->userWithRole(SystemRole::Reseller));
 
-        $this->get(route('billing.index'))->assertOk()
+        $this->get(route('billing.wallet.index'))->assertOk()
             ->assertSeeText('Belum ada wallet reseller')
             ->assertSeeText('Akun Anda belum punya wallet. Hubungi admin ISP.');
     }

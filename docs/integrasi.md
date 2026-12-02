@@ -218,3 +218,21 @@ docker compose exec -e ACS_TEST_URL=http://genieacs:7557 \
   app php artisan test tests/Feature/Integrations/Real/GenieAcsLiveContractTest.php
 ```
 
+## 9. Webhook payment gateway
+
+`POST /api/billing/webhooks/{gateway}/{tenant}` (`Billing\\Http\\Controllers\\PaymentWebhookController`), satu URL per tenant karena nomor invoice hanya unik per tenant dan tiap ISP punya akun gateway sendiri (PAY-D). `{gateway}` harus sama dengan `PaymentGateway::name()` driver aktif; tenant tak dikenal = 404. Tanpa sesi dan CSRF, dibatasi 120 permintaan per menit.
+
+| Keadaan | Jawaban | `payment_webhook_logs.result` |
+|---|---|---|
+| Tanda tangan salah atau hilang | 401 | `rejected` |
+| Isi tak terbaca, invoice tidak dikenal | 422 (gateway mengulang) | `error` |
+| Status `pending`, `expired`, `failed` | 200, tidak ada pembayaran | `ignored` |
+| `paid`, referensi baru | 200, pembayaran dicatat (`PaymentService::recordGateway`) | `recorded` |
+| `paid`, referensi sudah ada | 200, tidak ada yang berubah | `duplicate` |
+
+Kurang bayar menjadi cicilan; lebih bayar dicatat penuh dan ditandai untuk ditangani manual (PAY-A, PAY-B). Pembayaran gateway tidak membuat `cash_transactions`, karena uangnya masuk rekening settlement gateway.
+
+`FakePaymentGateway::signedWebhook(array $data)` menandatangani body JSON apa pun untuk tes (mis. dengan field kartu atau nominal berbeda), di samping `webhookFor(Charge, PaymentStatus)`.
+
+Kwitansi WhatsApp (`Billing\\Jobs\\SendPaymentReceipt`) memakai `MessageDriver` lewat `Helpdesk\\Services\\NotificationSender`, yang mencatat ke `notification_logs` dan tidak mengirim ulang pesan dengan kunci yang sama (`payment:{id}`). Isinya teks dengan tautan bertanda tangan ke struk PDF, berlaku 30 hari (`/receipts/{tenant}/{payment}`).
+

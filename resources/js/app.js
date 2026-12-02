@@ -152,3 +152,40 @@ document.querySelectorAll('[data-isp-progress]').forEach((panel) => {
 
     poll();
 });
+
+/*
+ * Cashier modal (Billing): quick amount buttons fill the amount; the line
+ * below shows the change, or the remainder when it is a partial payment.
+ * The server computes the same and is what counts.
+ */
+document.querySelectorAll('form[data-isp-cashier]').forEach((form) => {
+    const owed = Number(form.dataset.owed);
+    const input = form.querySelector('[data-isp-cashier-amount]');
+    const output = form.querySelector('[data-isp-cashier-change]');
+    const rupiah = (value) => 'Rp' + value.toLocaleString('id-ID');
+
+    const update = () => {
+        const raw = input.value.trim();
+        const amount = /^\d{1,3}(\.\d{3})+$/.test(raw) ? Number(raw.replaceAll('.', '')) : Number(raw);
+
+        if (!raw || !Number.isFinite(amount) || amount <= 0) {
+            output.textContent = '';
+        } else if (amount > owed) {
+            output.textContent = 'Kembalian ' + rupiah(amount - owed);
+        } else if (amount < owed) {
+            output.textContent = 'Cicilan; sisa tagihan ' + rupiah(owed - amount);
+        } else {
+            output.textContent = 'Uang pas; invoice lunas.';
+        }
+    };
+
+    form.querySelectorAll('[data-isp-cashier-quick]').forEach((button) => {
+        button.addEventListener('click', () => {
+            input.value = button.dataset.ispCashierQuick;
+            update();
+            input.focus();
+        });
+    });
+    input.addEventListener('input', update);
+    update();
+});

@@ -6,7 +6,7 @@
 <x-layouts.admin title="Membuat Voucher">
     <x-isp.page-header title="Membuat Voucher" description="Voucher dibuat di antrean. Saldo dipotong saat semua voucher selesai; bila gagal, tidak ada voucher dan saldo tetap.">
         <x-slot:actions>
-            <a href="{{ route('billing.index', array_filter(['wallet' => $walletId])) }}" class="btn btn-outline-secondary"><x-isp.icon name="arrow_back" />Kembali ke deposit</a>
+            <a href="{{ route('billing.wallet.index', array_filter(['wallet' => $walletId])) }}" class="btn btn-outline-secondary"><x-isp.icon name="arrow_back" />Kembali ke deposit</a>
         </x-slot:actions>
     </x-isp.page-header>
 

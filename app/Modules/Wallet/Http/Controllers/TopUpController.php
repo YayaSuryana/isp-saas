@@ -27,6 +27,6 @@ class TopUpController
             ? "Top-up {$result->code} sudah tercatat sebelumnya; tidak dicatat dua kali."
             : 'Top-up Rp'.number_format((float) $result->amount, 0, ',', '.')." untuk {$wallet->code} tercatat ({$result->code}).";
 
-        return redirect()->route('billing.index', ['wallet' => $wallet->id])->with('status', $message);
+        return redirect()->route('billing.wallet.index', ['wallet' => $wallet->id])->with('status', $message);
     }
 }

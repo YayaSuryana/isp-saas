@@ -47,7 +47,7 @@ class CustomerDirectory
      * Name and code of the visible customers among the ids.
      *
      * @param  list<int>  $customerIds
-     * @return array<int, array{name: string, code: string}>
+     * @return array<int, array{name: string, code: string, phone: ?string}>
      */
     public function summaries(array $customerIds): array
     {
@@ -57,8 +57,8 @@ class CustomerDirectory
 
         return Customer::query()
             ->whereIn('id', array_values(array_unique($customerIds)))
-            ->get(['id', 'name', 'code'])
-            ->mapWithKeys(fn (Customer $customer): array => [$customer->id => ['name' => $customer->name, 'code' => $customer->code]])
+            ->get(['id', 'name', 'code', 'phone'])
+            ->mapWithKeys(fn (Customer $customer): array => [$customer->id => ['name' => $customer->name, 'code' => $customer->code, 'phone' => $customer->phone]])
             ->all();
     }
 
@@ -77,6 +77,37 @@ class CustomerDirectory
         return InternetService::query()
             ->whereIn('id', array_values(array_unique($serviceIds)))
             ->pluck('username', 'id')
+            ->all();
+    }
+
+    /**
+     * Contact of one visible customer, for receipts.
+     *
+     * @return array{name: string, code: string, phone: ?string}|null
+     */
+    public function contact(int $customerId): ?array
+    {
+        $customer = Customer::query()->find($customerId, ['id', 'name', 'code', 'phone']);
+
+        return $customer === null ? null : ['name' => $customer->name, 'code' => $customer->code, 'phone' => $customer->phone];
+    }
+
+    /**
+     * Billing package id per internet service id.
+     *
+     * @param  list<int>  $serviceIds
+     * @return array<int, int>
+     */
+    public function servicePackages(array $serviceIds): array
+    {
+        if ($serviceIds === []) {
+            return [];
+        }
+
+        return InternetService::query()
+            ->whereIn('id', array_values(array_unique($serviceIds)))
+            ->pluck('billing_package_id', 'id')
+            ->map(fn ($id): int => (int) $id)
             ->all();
     }
 }

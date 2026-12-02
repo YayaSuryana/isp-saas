@@ -12,12 +12,13 @@
     $canTopUp = $selected !== null && auth()->user()->can('topup', $selected);
     $canGenerate = $selected !== null && auth()->user()->can('generateVouchers', $selected);
     $owner = $selected === null ? null : ($owners[$selected->user_id] ?? null);
-    $ledgerUrl = fn (?string $ledgerType) => route('billing.index', array_filter(['wallet' => $selected?->id, 'q' => $search ?: null, 'filter' => $filter === 'low' ? 'low' : null, 'type' => $ledgerType]));
+    $ledgerUrl = fn (?string $ledgerType) => route('billing.wallet.index', array_filter(['wallet' => $selected?->id, 'q' => $search ?: null, 'filter' => $filter === 'low' ? 'low' : null, 'type' => $ledgerType]));
 @endphp
 <x-layouts.admin title="Manajemen Deposit">
     <x-isp.page-header title="Manajemen Deposit" :description="$isReseller
         ? 'Saldo wallet Anda, mutasi ledger, dan pembuatan voucher hotspot.'
         : 'Saldo agen reseller, mutasi ledger, top-up, dan pembuatan voucher hotspot.'" />
+    <x-isp.billing-tabs active="wallet" />
     <x-isp.flash />
 
     <div class="row">
@@ -54,7 +55,7 @@
                         </div>
                     </div>
                     <div class="isp-toolbar">
-                        <form method="GET" action="{{ route('billing.index') }}" class="isp-table-search w-100" role="search">
+                        <form method="GET" action="{{ route('billing.wallet.index') }}" class="isp-table-search w-100" role="search">
                             <label for="agent-search" class="sr-only">Cari agen</label>
                             <x-isp.icon name="search" />
                             <input type="search" id="agent-search" name="q" value="{{ $search }}" class="form-control w-100" placeholder="Cari nama atau kode agen">
@@ -64,8 +65,8 @@
                         </form>
                         <nav aria-label="Saring agen">
                             <ul class="isp-subnav isp-subnav--compact">
-                                <li><a href="{{ route('billing.index', array_filter(['q' => $search ?: null])) }}" @class(['isp-subnav__link', 'is-active' => $filter === 'all']) @if ($filter === 'all') aria-current="page" @endif>Semua ({{ $wallets->count() }})</a></li>
-                                <li><a href="{{ route('billing.index', array_filter(['q' => $search ?: null, 'filter' => 'low'])) }}" @class(['isp-subnav__link', 'is-active' => $filter === 'low']) @if ($filter === 'low') aria-current="page" @endif>Saldo Rendah ({{ $stats['low'] }})</a></li>
+                                <li><a href="{{ route('billing.wallet.index', array_filter(['q' => $search ?: null])) }}" @class(['isp-subnav__link', 'is-active' => $filter === 'all']) @if ($filter === 'all') aria-current="page" @endif>Semua ({{ $wallets->count() }})</a></li>
+                                <li><a href="{{ route('billing.wallet.index', array_filter(['q' => $search ?: null, 'filter' => 'low'])) }}" @class(['isp-subnav__link', 'is-active' => $filter === 'low']) @if ($filter === 'low') aria-current="page" @endif>Saldo Rendah ({{ $stats['low'] }})</a></li>
                             </ul>
                         </nav>
                     </div>
@@ -76,7 +77,7 @@
                             @foreach ($listed as $wallet)
                                 @php($low = $isLow($wallet))
                                 <li>
-                                    <a href="{{ route('billing.index', array_filter(['wallet' => $wallet->id, 'q' => $search ?: null, 'filter' => $filter === 'low' ? 'low' : null])) }}"
+                                    <a href="{{ route('billing.wallet.index', array_filter(['wallet' => $wallet->id, 'q' => $search ?: null, 'filter' => $filter === 'low' ? 'low' : null])) }}"
                                         @class(['isp-agent', 'is-selected' => $selected?->is($wallet), 'is-low' => $low])
                                         @if ($selected?->is($wallet)) aria-current="true" @endif>
                                         <span class="isp-agent__head">

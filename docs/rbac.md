@@ -80,6 +80,7 @@ Aksi berdampak besar dijadikan izin tersendiri, supaya bisa dicabut tanpa mencab
 | `wallet.voucher.generate` | Generate voucher massal | KAK Modul 3, Tabel 4a | Superadmin, Admin Cabang, Keuangan, Reseller (wallet sendiri) |
 | `billing.period.close` | Tutup buku bulanan | `admin-dashboard.png` | Superadmin, Keuangan |
 | `billing.reminder.send` | Kirim pengingat tagihan massal | `admin-kasir.png` | Superadmin, Admin Cabang, Keuangan |
+| `billing.cashier` | Mencatat pembayaran di kasir loket (modal Kasir Pembayaran Tagihan Manual) | `admin-kasir.png` | Keuangan |
 | `core.role.manage` | Kelola peran dan izin | Tabel 4a | Superadmin, Admin Cabang (dengan batas catatan ²) |
 
 ## Nama permission
