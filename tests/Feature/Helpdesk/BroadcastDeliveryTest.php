@@ -41,7 +41,7 @@ class BroadcastDeliveryTest extends BroadcastTestCase
 
     private function statuses(int $broadcastId): array
     {
-        return DB::table('notification_logs')->where('broadcast_id', $broadcastId)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status')->map(fn ($n) => (int) $n)->all();
+        return DB::table('notification_logs')->where('broadcast_id', $broadcastId)->selectRaw('status, count(*) as total')->groupBy('status')->orderBy('status')->pluck('total', 'status')->map(fn ($n) => (int) $n)->all();
     }
 
     public function test_a_thousand_recipients_are_sent_in_staged_batches_without_duplicates(): void

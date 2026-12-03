@@ -29,6 +29,19 @@
                 <div><dt>Alamat</dt><dd>{{ $customer->address ?? '–' }}</dd></div>
                 <div><dt>Identitas</dt><dd>{{ $customer->identity_type ? $customer->identity_type.' · '.$customer->identity_number : '–' }}</dd></div>
                 <div><dt>Cabang / area</dt><dd>{{ $branchName }} · {{ $areaName }}</dd></div>
+                <div>
+                    <dt>Lokasi / ODP</dt>
+                    <dd class="isp-num">
+                        @if ($location === null)
+                            Belum dipetakan
+                        @else
+                            {{ $location['odpCode'] ? $location['odpCode'].' · '.number_format(round($location['distance']), 0, ',', '.').' m' : 'Belum disambungkan ke ODP' }}
+                            @can('gis.view')
+                                <a href="{{ route('network-gis.index', ['lat' => $location['latitude'], 'lng' => $location['longitude']]) }}" class="d-block small">Lihat di peta</a>
+                            @endcan
+                        @endif
+                    </dd>
+                </div>
                 <div><dt>Terdaftar</dt><dd class="isp-num">{{ $customer->created_at->translatedFormat('j M Y') }}</dd></div>
             </dl>
             @can('customer.delete')

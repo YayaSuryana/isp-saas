@@ -12,6 +12,9 @@ use App\Modules\Core\Rbac\SystemRole;
 use App\Modules\Core\Services\RbacProvisioner;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\InternetService;
+use App\Modules\Gis\Models\CustomerMap;
+use App\Modules\Gis\Models\Odc;
+use App\Modules\Gis\Models\Odp;
 use App\Modules\Network\Models\Router;
 use App\Modules\Network\Models\RouterProfile;
 use App\Modules\Wallet\Models\HotspotProfile;
@@ -38,6 +41,30 @@ use RuntimeException;
 class DemoSeeder extends Seeder
 {
     public const FAKER_SEED = 20261202;
+
+    /**
+     * Middle of each demo area (approximate, for the GIS map). One ODC sits
+     * there with four ODP around it; customers of the area are placed near
+     * an ODP and connected to it while it has a free port.
+     *
+     * @var array<string, array{float, float}>
+     */
+    private const AREA_CENTERS = [
+        'BDG-CBL' => [-6.8875, 107.6135],
+        'BDG-ANT' => [-6.9160, 107.6610],
+        'CMH-TGH' => [-6.8722, 107.5420],
+        'CMH-UTR' => [-6.8530, 107.5440],
+        'GRT-TRK' => [-7.2170, 107.8930],
+        'GRT-KOT' => [-7.2200, 107.9080],
+    ];
+
+    /**
+     * ODP offsets from the area centre in metres (north, east) and their
+     * ports; the first one is small so the demo shows a full ODP.
+     *
+     * @var list<array{int, int, int}>
+     */
+    private const ODP_LAYOUT = [[180, 120, 2], [-150, 220, 8], [-220, -160, 8], [140, -260, 8]];
 
     /**
      * Prices from the LKP sample (decision DEMO-C).
@@ -232,6 +259,7 @@ class DemoSeeder extends Seeder
         }
 
         $this->seedCashAccounts($tenant, array_values($branches));
+        $this->seedNetworkMap($tenant);
 
         $users = [];
 
@@ -266,6 +294,11 @@ class DemoSeeder extends Seeder
             if (! CashAccount::query()->exists()) {
                 $this->seedCashAccounts($tenant, Branch::query()->orderByDesc('is_main')->orderBy('id')->get()->all());
                 $this->command?->info("Tenant {$definition['name']} dilengkapi: akun kas loket.");
+            }
+
+            if (! Odc::query()->exists()) {
+                $this->seedNetworkMap($tenant);
+                $this->command?->info("Tenant {$definition['name']} dilengkapi: ODC, ODP, dan lokasi pelanggan.");
             }
 
             if (HotspotProfile::query()->exists()) {
@@ -455,6 +488,70 @@ class DemoSeeder extends Seeder
             'status' => $status,
             'installed_at' => $installedAt,
         ]);
+    }
+
+    /**
+     * ODC, ODP, and customer locations per demo area (GIS session). Uses its
+     * own Faker seed so the other demo data stays the same.
+     */
+    private function seedNetworkMap(Tenant $tenant): void
+    {
+        $faker = FakerFactory::create('id_ID');
+        $faker->seed(self::FAKER_SEED + 8);
+        $point = fn (float $lat, float $lng): string => sprintf('SRID=4326;POINT(%.7F %.7F)', $lng, $lat);
+        $offset = fn (array $from, float $north, float $east): array => [
+            $from[0] + $north / 111320,
+            $from[1] + $east / (111320 * cos(deg2rad($from[0]))),
+        ];
+
+        foreach (Area::query()->whereIn('code', array_keys(self::AREA_CENTERS))->orderBy('id')->get() as $area) {
+            $center = self::AREA_CENTERS[$area->code];
+            $odc = Odc::query()->create([
+                'tenant_id' => $tenant->id, 'code' => 'ODC-'.$area->code, 'name' => 'ODC '.$area->name,
+                'total_ports' => 48, 'location' => $point(...$center),
+            ]);
+            $odps = [];
+
+            foreach (self::ODP_LAYOUT as $index => [$north, $east, $ports]) {
+                $odps[] = ['model' => Odp::query()->create([
+                    'tenant_id' => $tenant->id, 'odc_id' => $odc->id, 'code' => sprintf('ODP-%s-%02d', $area->code, $index + 1),
+                    'name' => sprintf('ODP %s %d', $area->name, $index + 1), 'total_ports' => $ports,
+                    'location' => $point(...$offset($center, $north, $east)),
+                ]), 'at' => $offset($center, $north, $east), 'free' => $ports];
+            }
+
+            $customers = Customer::query()->where('area_id', $area->id)->orderBy('id')->get(['id', 'status']);
+
+            foreach ($customers as $position => $customer) {
+                $slot = $position % count($odps);
+                $holdsPort = $customer->status !== 'terminated';
+                $target = null;
+
+                for ($step = 0; $step < count($odps); $step++) {
+                    $candidate = ($slot + $step) % count($odps);
+
+                    if (! $holdsPort || $odps[$candidate]['free'] > 0) {
+                        $target = $candidate;
+                        break;
+                    }
+                }
+
+                $near = $odps[$target ?? $slot]['at'];
+                $angle = deg2rad($faker->numberBetween(0, 359));
+                $distance = $faker->numberBetween(25, 140);
+
+                CustomerMap::query()->create([
+                    'tenant_id' => $tenant->id,
+                    'customer_id' => $customer->id,
+                    'odp_id' => $target === null ? null : $odps[$target]['model']->id,
+                    'location' => $point(...$offset($near, $distance * cos($angle), $distance * sin($angle))),
+                ]);
+
+                if ($target !== null && $holdsPort) {
+                    $odps[$target]['free']--;
+                }
+            }
+        }
     }
 
     /**

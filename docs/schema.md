@@ -1008,10 +1008,15 @@ Tiang distribusi, disebut KAK Modul 8 bersama ODP, ODC, dan pelanggan.
 |---|---|---|
 | id | bigint | PK |
 | tenant_id | bigint | FK → tenants.id |
-| customer_id | bigint | FK → customers.id |
-| odp_id | bigint | FK → odps.id |
+| customer_id | bigint | FK → customers.id, unik per tenant `(tenant_id, customer_id)` [TAMBAHAN] |
+| odp_id | bigint, NULL | FK → odps.id, berindeks |
 | location | geography(Point,4326) | |
 | created_at, updated_at | timestamp | |
+
+- Satu lokasi per pelanggan (GIS-E), diisi dari bagian "Lokasi & ODP" di formulir pelanggan. `odp_id` kosong = sudah dipetakan, belum disambungkan.
+- Port terpakai sebuah ODP = baris `customer_maps` yang menunjuknya, milik pelanggan yang tidak `terminated` dan tidak terhapus (GIS-D). Tidak disimpan sebagai kolom.
+- Semua kolom `location` (`poles`, `odcs`, `odps`, `customer_maps`) berindeks GIST sejak S1.3. Pencarian ODP terdekat memakai `ST_DWithin` (radius, lewat indeks) lalu `ST_Distance` (meter di elipsoid WGS 84); bukti EXPLAIN di `docs/performa.md`.
+- Pengaturan grup `gis` di `settings`: `search_radius_m` (bawaan 500, 50–5000), radius pencarian ODP (GIS-C).
 
 ## 9. Reporting
 

@@ -10,9 +10,14 @@ use App\Modules\Customer\Services\CustomerActionException;
 use App\Modules\Customer\Services\CustomerService;
 use App\Modules\Customer\Services\CustomerStatistics;
 use App\Modules\Customer\Services\CustomerStatus;
+use App\Modules\Gis\Services\CustomerLocations;
+use App\Modules\Gis\Services\GisMap;
+use App\Modules\Gis\Services\OdpSearch;
+use App\Modules\Gis\Services\OdpUnavailableException;
 use App\Modules\Network\Services\RouterDirectory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
@@ -25,6 +30,7 @@ class CustomerController
     public function __construct(
         private CustomerService $customers,
         private LocationDirectory $locations,
+        private CustomerLocations $customerLocations,
     ) {}
 
     public function index(Request $request, CustomerStatistics $statistics, PackageDirectory $packages): View
@@ -71,6 +77,7 @@ class CustomerController
             'packageNames' => $packages->names($services->pluck('billing_package_id')->unique()->values()->all()),
             'routerNames' => $routers->routerNames($services->pluck('router_id')->unique()->values()->all()),
             'profileNames' => $routers->profileNames($services->pluck('profile_id')->unique()->values()->all()),
+            'location' => $this->customerLocations->of($customer->id),
         ]);
     }
 
@@ -81,7 +88,16 @@ class CustomerController
 
     public function store(CustomerRequest $request): RedirectResponse
     {
-        $customer = $this->customers->create($request->customerAttributes());
+        try {
+            $customer = DB::transaction(function () use ($request): Customer {
+                $customer = $this->customers->create($request->customerAttributes());
+                $this->saveLocation($request, $customer);
+
+                return $customer;
+            });
+        } catch (OdpUnavailableException $exception) {
+            return back()->withInput()->withErrors(['odp_id' => $exception->getMessage()]);
+        }
 
         return redirect()->route('customers.show', $customer)->with('status', "Pelanggan {$customer->name} ({$customer->code}) dibuat. Tambahkan layanannya.");
     }
@@ -93,7 +109,14 @@ class CustomerController
 
     public function update(CustomerRequest $request, Customer $customer): RedirectResponse
     {
-        $this->customers->update($customer, $request->customerAttributes());
+        try {
+            DB::transaction(function () use ($request, $customer): void {
+                $this->customers->update($customer, $request->customerAttributes());
+                $this->saveLocation($request, $customer);
+            });
+        } catch (OdpUnavailableException $exception) {
+            return back()->withInput()->withErrors(['odp_id' => $exception->getMessage()]);
+        }
 
         return redirect()->route('customers.show', $customer)->with('status', "Data {$customer->name} diperbarui.");
     }
@@ -109,15 +132,57 @@ class CustomerController
         return redirect()->route('customers.index')->with('status', "Pelanggan {$customer->name} ({$customer->code}) dihapus.");
     }
 
+    private function saveLocation(CustomerRequest $request, Customer $customer): void
+    {
+        $location = $request->location();
+
+        if ($location === null) {
+            return;
+        }
+
+        if ($location['latitude'] === null) {
+            $this->customerLocations->clear($customer->id);
+
+            return;
+        }
+
+        $this->customerLocations->assign($customer->id, $location['latitude'], $location['longitude'], $location['odpId']);
+    }
+
     /**
+     * The location section is filled from old input after a failed
+     * submit, else from the saved location; the nearest ODP list is
+     * rendered here so it shows without JavaScript too.
+     *
      * @return array<string, mixed>
      */
     private function formData(Customer $customer): array
     {
-        return [
+        $data = [
             'customer' => $customer,
             'branches' => $this->locations->branches(),
             'areas' => $this->locations->areas(),
         ];
+
+        if (! auth()->user()->can('gis.view')) {
+            return $data;
+        }
+
+        $saved = $customer->exists ? $this->customerLocations->of($customer->id) : null;
+        $latitude = old('latitude', $saved['latitude'] ?? null);
+        $longitude = old('longitude', $saved['longitude'] ?? null);
+        $odpId = old('location_section') !== null ? (old('odp_id') === null || old('odp_id') === '' ? 0 : (int) old('odp_id')) : ($saved === null ? null : ($saved['odpId'] ?? 0));
+        $point = is_numeric($latitude) && is_numeric($longitude) && abs((float) $latitude) <= 90 && abs((float) $longitude) <= 180;
+        $search = app(OdpSearch::class);
+
+        return [...$data, 'gis' => [
+            'latitude' => $latitude,
+            'longitude' => $longitude,
+            'selected' => $odpId,
+            'current' => $saved['odpId'] ?? null,
+            'radius' => $search->radius(),
+            'results' => $point ? $search->nearest((float) $latitude, (float) $longitude, exceptCustomerId: $customer->id, keepOdpId: $saved['odpId'] ?? null) : null,
+            'extent' => app(GisMap::class)->extent(),
+        ]];
     }
 }
