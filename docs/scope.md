@@ -85,8 +85,10 @@ Layar berikut ada di `docs/ui/`, tetapi tidak termasuk 9 modul KAK. Status: **Fa
 | Item | Layar di `docs/ui/` | Status |
 |------|---------------------|--------|
 | Portal Pelanggan | Beranda & Status Internet; Profil & Perangkat; Pusat Bantuan & Tiket Chat; Tagihan & Pembayaran | Fase 2 / Change Request |
-| App Teknisi Lapangan | Taskboard & List Tugas; Detail Tiket & Field View; Form Eksekusi Tindakan | Fase 2 / Change Request |
+| Pelacakan lokasi teknisi secara langsung, rute ke lokasi, dan aplikasi native (Android/iOS) | – | Fase 2 / Change Request |
+
+Antarmuka Teknisi (layar Taskboard & List Tugas; Detail Tiket & Field View; Form Eksekusi Tindakan) **masuk scope** di Termin 4 sebagai sesi S4.7: mobile-first di aplikasi web yang sama, bukan aplikasi native. Untuk teknisi, yang tetap di luar scope adalah baris kedua tabel di atas.
 
 Batasnya:
-- Tiket, tagihan, dan status perangkat tetap dikelola dari panel admin/NOC (Modul 5, 6, 7). Yang ditunda hanya antarmuka khusus pelanggan dan teknisi.
+- Tiket, tagihan, dan status perangkat tetap dikelola dari panel admin/NOC (Modul 5, 6, 7). Yang ditunda hanya antarmuka khusus pelanggan.
 - Fitur di layar Fase 2 yang tidak punya padanan di 9 modul tidak dikerjakan pada kontrak ini.
