@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['tenant_id', 'user_id', 'type', 'filters', 'status', 'file_path', 'finished_at'])]
+#[Fillable(['tenant_id', 'user_id', 'type', 'format', 'filters', 'status', 'file_path', 'row_count', 'error', 'started_at', 'finished_at'])]
 #[UseFactory(ExportFactory::class)]
 class Export extends Model
 {
@@ -25,6 +25,8 @@ class Export extends Model
     {
         return [
             'filters' => 'array',
+            'row_count' => 'integer',
+            'started_at' => 'datetime',
             'finished_at' => 'datetime',
         ];
     }

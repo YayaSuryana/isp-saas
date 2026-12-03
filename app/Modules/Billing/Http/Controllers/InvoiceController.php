@@ -11,7 +11,9 @@ use App\Modules\Billing\Services\BillingSettings;
 use App\Modules\Billing\Services\InvoiceStatus;
 use App\Modules\Billing\Services\PaymentService;
 use App\Modules\Billing\Support\Rupiah;
+use App\Modules\Core\Services\LocationDirectory;
 use App\Modules\Customer\Services\CustomerDirectory;
+use App\Shared\Tenancy\BranchContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -22,8 +24,10 @@ use Illuminate\View\View;
  * Billing menu, "Tagihan & Kasir" tab (admin-kasir.png, decision PAY-J):
  * invoices of a period with paid and overdue totals, and the cashier modal
  * for holders of billing.cashier. A user bound to a branch sees invoices of
- * that branch's customers only. A user without billing.view (Reseller) is
- * sent to the Wallet & Voucher tab.
+ * that branch's customers only; a user without a branch may filter by
+ * branch. A user without billing.view (Reseller) is sent to the Wallet &
+ * Voucher tab. "Export CSV/Excel" queues an export of the filtered list
+ * (decision EXP-A).
  */
 class InvoiceController
 {
@@ -44,8 +48,10 @@ class InvoiceController
             : $today->startOfMonth();
         $status = array_key_exists((string) $request->query('status'), self::STATUSES) ? (string) $request->query('status') : null;
         $search = trim((string) $request->query('q'));
+        $branches = app(BranchContext::class)->has() ? [] : app(LocationDirectory::class)->branches();
+        $branchId = isset($branches[$request->integer('branch')]) ? $request->integer('branch') : null;
 
-        $base = fn (): Builder => $this->visible()->where('period_year', $period->year)->where('period_month', $period->month);
+        $base = fn (): Builder => $this->visible($branchId)->where('period_year', $period->year)->where('period_month', $period->month);
 
         $invoices = $base()
             ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $inner) => $inner
@@ -83,6 +89,8 @@ class InvoiceController
             'status' => $status,
             'search' => $search,
             'unpaidCount' => $base()->where('status', InvoiceStatus::Unpaid->value)->count(),
+            'branches' => $branches,
+            'branchId' => $branchId,
         ]);
     }
 
@@ -141,10 +149,10 @@ class InvoiceController
     /**
      * @return Builder<Invoice>
      */
-    private function visible(): Builder
+    private function visible(?int $branchId = null): Builder
     {
-        $visibleIds = $this->customers->visibleIds();
+        $visible = $this->customers->visibleQuery($branchId);
 
-        return Invoice::query()->when($visibleIds !== null, fn (Builder $query) => $query->whereIn('customer_id', $visibleIds));
+        return Invoice::query()->when($visible !== null, fn (Builder $query) => $query->whereIn('customer_id', $visible));
     }
 }

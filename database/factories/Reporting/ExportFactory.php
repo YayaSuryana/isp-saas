@@ -22,9 +22,10 @@ class ExportFactory extends Factory
         return [
             'tenant_id' => Tenant::factory(),
             'user_id' => fn (array $attributes) => User::factory()->state(['tenant_id' => $attributes['tenant_id']]),
-            'type' => 'invoices_csv',
+            'type' => 'invoices',
+            'format' => 'csv',
             'filters' => ['period' => '2027-01'],
-            'status' => 'pending',
+            'status' => 'queued',
         ];
     }
 }

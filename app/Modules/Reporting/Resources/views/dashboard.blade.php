@@ -1,8 +1,7 @@
 {{--
-    Dashboard. Customer counts (S2.7) for users with customer.view; Core
-    shortcuts for users who may open Settings. Billing stat cards and the
-    transaction table stay empty until the Billing and Wallet modules
-    record data.
+    Dashboard. Finance (admin-dashboard.png, FIN-A to FIN-E) for users with
+    billing.view; customer counts (S2.7) for users with customer.view; Core
+    shortcuts for users who may open Settings.
 --}}
 @php
     $statusTones = ['pending' => 'info', 'active' => 'success', 'isolated' => 'warning', 'terminated' => 'danger'];
@@ -12,13 +11,26 @@
 <x-layouts.admin title="Dashboard">
     <x-isp.page-header
         title="Dashboard"
-        description="Ringkasan penerimaan billing langganan, pelanggan korporat, dan mutasi deposit agen reseller." />
+        description="Ringkasan penerimaan billing langganan, pelanggan korporat, dan mutasi deposit agen reseller.">
+        @if ($finance !== null)
+            <x-slot:actions>
+                @include('reporting::partials.finance-actions', ['finance' => $finance])
+            </x-slot:actions>
+        @endif
+    </x-isp.page-header>
+    @error('export')
+        <div class="alert alert-danger isp-flash" role="alert">{{ $message }}</div>
+    @enderror
 
     @if ($openAlerts > 0)
         <div class="alert alert-danger d-flex flex-wrap align-items-center justify-content-between" role="status">
             <span><x-isp.icon name="notification_important" /> {{ $openAlerts }} peringatan sistem belum ditindaklanjuti.</span>
             <a href="{{ route('system-status.index') }}" class="btn btn-sm btn-danger">Buka System Status</a>
         </div>
+    @endif
+
+    @if ($finance !== null)
+        @include('reporting::partials.finance', ['finance' => $finance])
     @endif
 
     @if ($customers !== null)
@@ -49,22 +61,6 @@
         </section>
     @endif
 
-    <h2 class="isp-section-title">Keuangan</h2>
-    <div class="row">
-        <div class="col-sm-6 col-xl-3 mb-4">
-            <x-isp.stat-card label="Total Pendapatan Bulan Ini" icon="payments" />
-        </div>
-        <div class="col-sm-6 col-xl-3 mb-4">
-            <x-isp.stat-card label="Tagihan Belum Lunas" icon="warning" tone="danger" />
-        </div>
-        <div class="col-sm-6 col-xl-3 mb-4">
-            <x-isp.stat-card label="Saldo Mengendap Reseller" icon="account_balance_wallet" tone="warning" />
-        </div>
-        <div class="col-sm-6 col-xl-3 mb-4">
-            <x-isp.stat-card label="Kolektibilitas Tagihan" icon="fact_check" tone="success" />
-        </div>
-    </div>
-
     @if ($core !== null)
         <section class="mb-4" aria-labelledby="dashboard-core-heading">
             <h2 class="isp-section-title" id="dashboard-core-heading">Data ISP</h2>
@@ -82,21 +78,4 @@
         </section>
     @endif
 
-    <x-isp.table
-        title="Aktivitas Transaksi Masuk Terkini"
-        description="Mutasi kasir, QRIS, dan virtual account yang sudah terverifikasi."
-        :empty="true"
-        empty-title="Belum ada pembayaran"
-        empty-text="Pembayaran tampil di sini setelah modul Billing mencatat transaksi.">
-        <x-slot:head>
-            <th scope="col">Waktu</th>
-            <th scope="col">Invoice ID</th>
-            <th scope="col">Pelanggan</th>
-            <th scope="col">Paket</th>
-            <th scope="col">Metode Pembayaran</th>
-            <th scope="col" class="text-right">Nominal</th>
-            <th scope="col">Status</th>
-            <th scope="col"><span class="sr-only">Aksi</span></th>
-        </x-slot:head>
-    </x-isp.table>
 </x-layouts.admin>

@@ -7,16 +7,43 @@
 @endphp
 <x-layouts.admin title="Tagihan & Kasir">
     <x-isp.page-header title="Manajemen Tagihan & Kasir" description="Tagihan pelanggan per periode, pembayaran di loket kasir, dan struk pembayaran.">
-        @can('billing.reminder.send')
+        @canany(['billing.reminder.send', 'reporting.export'])
             <x-slot:actions>
-                <button type="button" class="btn btn-outline-primary" data-toggle="modal" data-target="#reminder-modal" @disabled($unpaidCount === 0)>
-                    <x-isp.icon name="campaign" />Kirim Pengingat Massal (WhatsApp)
-                </button>
+                @can('reporting.export')
+                    <div class="dropdown">
+                        <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                            <x-isp.icon name="download" />Export CSV/Excel
+                        </button>
+                        <div class="dropdown-menu">
+                            @foreach (['csv' => 'CSV', 'xlsx' => 'Excel', 'pdf' => 'PDF (maks. 2.000 baris)'] as $format => $label)
+                                <form method="POST" action="{{ route('exports.store') }}">
+                                    @csrf
+                                    <input type="hidden" name="type" value="invoices">
+                                    <input type="hidden" name="format" value="{{ $format }}">
+                                    @foreach (array_filter(['period' => $period->format('Y-m'), 'status' => $status, 'q' => $search, 'branch' => $branchId]) as $name => $value)
+                                        <input type="hidden" name="{{ $name }}" value="{{ $value }}">
+                                    @endforeach
+                                    <button type="submit" class="dropdown-item">{{ $label }}</button>
+                                </form>
+                            @endforeach
+                            <div class="dropdown-divider"></div>
+                            <a class="dropdown-item" href="{{ route('exports.index') }}">Ekspor saya</a>
+                        </div>
+                    </div>
+                @endcan
+                @can('billing.reminder.send')
+                    <button type="button" class="btn btn-outline-primary" data-toggle="modal" data-target="#reminder-modal" @disabled($unpaidCount === 0)>
+                        <x-isp.icon name="campaign" />Kirim Pengingat Massal (WhatsApp)
+                    </button>
+                @endcan
             </x-slot:actions>
-        @endcan
+        @endcanany
     </x-isp.page-header>
     <x-isp.billing-tabs active="invoices" />
     <x-isp.flash />
+    @error('export')
+        <div class="alert alert-danger isp-flash" role="alert">{{ $message }}</div>
+    @enderror
     @error('cashier')
         <div class="alert alert-danger" role="alert">{{ $message }}</div>
     @enderror
@@ -52,6 +79,15 @@
                         <option value="{{ $option->format('Y-m') }}" @selected($option->format('Y-m') === $period->format('Y-m'))>{{ $periodLabel($option) }}</option>
                     @endforeach
                 </select>
+                @if ($branches !== [])
+                    <label for="invoice-branch" class="sr-only">Cabang</label>
+                    <select id="invoice-branch" name="branch" class="custom-select" data-isp-autosubmit>
+                        <option value="">Semua cabang</option>
+                        @foreach ($branches as $id => $name)
+                            <option value="{{ $id }}" @selected($branchId === $id)>{{ $name }}</option>
+                        @endforeach
+                    </select>
+                @endif
                 <label for="invoice-status" class="sr-only">Status</label>
                 <select id="invoice-status" name="status" class="custom-select" data-isp-autosubmit>
                     <option value="">Semua status</option>

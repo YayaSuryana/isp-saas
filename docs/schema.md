@@ -1029,14 +1029,18 @@ Dasbor membaca tabel modul lain. Satu-satunya tabel milik modul ini adalah `expo
 | id | bigint | PK |
 | tenant_id | bigint | FK → tenants.id |
 | user_id | bigint | FK → users.id |
-| type | varchar(50) | |
-| filters | jsonb | |
-| status | varchar(20) | |
-| file_path | varchar(255), NULL | |
+| type | varchar(50) | `invoices`, `payments`, `finance_summary` |
+| format | varchar(10) | `csv`, `xlsx`, `pdf` [TAMBAHAN] |
+| filters | jsonb | `period`, `status`, `q`, `branch` |
+| status | varchar(20) | `queued`, `running`, `done`, `failed`, `expired`; indeks `(status, finished_at)` |
+| file_path | varchar(255), NULL | relatif ke disk `local` (privat): `exports/{tenant}/{id}.{format}` |
+| row_count | integer, NULL | baris data yang ditulis [TAMBAHAN] |
+| error | text, NULL | pesan percobaan terakhir yang gagal [TAMBAHAN] |
+| started_at | timestamp, NULL | worker mulai [TAMBAHAN] |
 | finished_at | timestamp, NULL | |
-| created_at, updated_at | timestamp | |
+| created_at, updated_at | timestamp | indeks `(tenant_id, user_id, created_at)` |
 
-Ekspor massal berjalan di background worker (KAK Modul 9). Baris ini memberi tahu pengguna kapan file siap dan di mana mengunduhnya.
+Ekspor massal berjalan di background worker (KAK Modul 9). Baris ini memberi tahu pengguna kapan file siap dan di mana mengunduhnya. Unduhan lewat tautan bertanda tangan 30 menit, hanya untuk `user_id`; berkas dihapus setelah 7 hari (`reporting:prune-exports`, status menjadi `expired`). Keputusan EXP-A sampai EXP-E di PROGRESS.md.
 
 ## Keputusan (Resolved)
 

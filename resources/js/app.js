@@ -189,3 +189,32 @@ document.querySelectorAll('form[data-isp-cashier]').forEach((form) => {
     input.addEventListener('input', update);
     update();
 });
+
+/**
+ * Export list: while an export is queued or running, ask for the statuses
+ * every 3 seconds and reload once one changes, so the download link shows.
+ */
+const exportPoll = document.querySelector('[data-isp-export-poll]');
+
+if (exportPoll) {
+    const known = new Map([...document.querySelectorAll('[data-export-id]')].map((row) => [row.dataset.exportId, row.dataset.exportStatus]));
+
+    const check = async () => {
+        try {
+            const response = await fetch(exportPoll.dataset.ispExportPoll, { headers: { Accept: 'application/json' } });
+            const exports = await response.json();
+
+            if (exports.some((item) => known.get(String(item.id)) !== item.status)) {
+                window.location.reload();
+
+                return;
+            }
+        } catch {
+            // Try again on the next tick.
+        }
+
+        setTimeout(check, 3000);
+    };
+
+    setTimeout(check, 3000);
+}
