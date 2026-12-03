@@ -4,7 +4,10 @@ namespace App\Modules\Core\Services;
 
 use App\Modules\Core\Models\User;
 use App\Modules\Core\Rbac\SystemRole;
+use App\Shared\Tenancy\TenantContext;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * User facts other modules need without reading Core models: display names
@@ -42,6 +45,26 @@ class UserDirectory
             ->orderBy('name')
             ->pluck('name', 'id')
             ->all();
+    }
+
+    /**
+     * Subquery of the ids of the users of the active tenant bound to the
+     * branch, e.g. reseller wallets of one branch.
+     */
+    public function idsInBranch(int $branchId): Builder
+    {
+        return DB::table('users')->select('id')->where('tenant_id', app(TenantContext::class)->id())->where('branch_id', $branchId);
+    }
+
+    /**
+     * Branch of a user of the active tenant, or null (no branch, or not
+     * found), e.g. to run a queued export in the scope of whoever asked.
+     */
+    public function branchOf(int $userId): ?int
+    {
+        $branch = DB::table('users')->where('tenant_id', app(TenantContext::class)->id())->where('id', $userId)->value('branch_id');
+
+        return $branch === null ? null : (int) $branch;
     }
 
     public function isReseller(Authenticatable $user): bool

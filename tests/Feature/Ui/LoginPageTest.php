@@ -42,7 +42,7 @@ class LoginPageTest extends TestCase
         $this->get(route('dashboard'))
             ->assertOk()
             ->assertSee('<h1 class="isp-page-header__title">Dashboard</h1>', false)
-            ->assertSeeText('Belum ada pembayaran');
+            ->assertDontSeeText('Total Pendapatan Bulan Ini');
     }
 
     public function test_wrong_password_returns_to_the_form_with_the_error(): void

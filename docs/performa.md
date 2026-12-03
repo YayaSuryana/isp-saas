@@ -7,7 +7,7 @@ Sumber target: `docs/_sumber/arsitektur.md` Tabel 2 (driver Performance) dan Tab
 | Kode | Area | Target | Cara ukur | Status |
 |---|---|---|---|---|
 | PERF-1 | Autentikasi RADIUS | p95 < 100 ms pada beban puncak | `scripts/radius/load-test.php` (Access-Request PAP lewat UDP, seperti radclient) | Terukur S3.4: lulus |
-| PERF-2 | Halaman web | p95 < 2 detik saat proses massal berjalan | `scripts/perf/web-during-broadcast.php` (siaran WhatsApp 1.000 penerima lewat worker + permintaan HTTP paralel ke 6 halaman admin) | Terukur sebagian (Tiket & GAMAS): lulus sampai 3 klien paralel; 10 klien paralel gagal, juga tanpa siaran (kapasitas lingkungan pengembangan) |
+| PERF-2 | Halaman web | p95 < 2 detik saat proses massal berjalan | `scripts/perf/web-during-broadcast.php` (siaran WhatsApp 1.000 penerima) dan `scripts/perf/web-during-export.php` (ekspor 50.000 tagihan), keduanya lewat worker + permintaan HTTP paralel ke halaman admin | Siaran: terukur sebagian (lulus sampai 3 klien paralel). Ekspor 50.000 baris (sesi Dasbor & Ekspor): lulus, p95 372 ms (3 paralel) dan 801 ms (10 paralel) |
 | PERF-3 | Saldo reseller | Tidak negatif pada 100 transaksi konkuren (Reliability, Tabel 5 Integritas) | `tests/Feature/Wallet/WalletConcurrencyTest.php` | Diuji di setiap `php artisan test` (S2.9) |
 
 ## PERF-1: Autentikasi RADIUS
@@ -117,3 +117,28 @@ Limit  (cost=130.07..130.07 rows=1 width=187)
 | ODP-B, 0,0032° ke timur | 353,236 m | 353,649 m | +0,41 m (+0,12%) |
 
   Dekat khatulistiwa busur meridian di elipsoid sekitar 0,5% lebih pendek dari bola, sehingga ODP-A sedikit melewati 0,5% dan lolos lewat batas 2 m. Pada jarak ratusan meter selisih ini di bawah 1 m.
+
+## PERF-2: Halaman web saat ekspor 50.000 baris (sesi Dasbor & Ekspor)
+
+Brief: ekspor 50.000 baris tidak membuat request web melewati 2 detik. Request ekspor hanya menyimpan baris `exports` dan mengantre `RunExport`; worker membaca tagihan per 5.000 baris (`lazyById`) dan menulis CSV/XLSX lewat OpenSpout (streaming).
+
+**Tes otomatis** (`tests/Feature/Reporting/ExportPerformanceTest.php`, setiap `php artisan test`): 50.000 tagihan Desember dibuat lewat `generate_series`, antrean database, worker `queue:work` sungguhan dalam proses tes. Gagal bila request ≥ 2 detik, baris ≠ 50.000, atau tambahan memori puncak worker ≥ 128 MB. Hasil 2026-12-03:
+
+| Langkah | CSV | XLSX |
+|---|---|---|
+| POST ekspor | 0,44 s | 0,05 s |
+| GET `/exports`, `/billing`, `/dashboard` (50.000 tagihan, ekspor antre) | 0,33 / 0,44 / 0,14 s | 0,22 / 0,49 / 0,32 s |
+| Worker (dalam proses tes) | 21,5 s, +7,1 MB, berkas 7,3 MB | 17,5 s, +6,8 MB, berkas 2,5 MB |
+
+Query baca per chunk 15 ms (EXPLAIN ANALYZE, indeks `invoices_pkey` + `customers_pkey`); sisa waktu worker adalah biaya PHP per baris di dalam proses tes.
+
+**Aplikasi sungguhan** (`scripts/perf/web-during-export.php --email=keuangan@demo-nusantara.test`): 50.000 tagihan uji ditambahkan ke tenant demo, ekspor dijalankan lewat HTTP dan worker kontainer, halaman `/dashboard`, `/billing`, `/exports`, `/customers` diminta paralel sampai ekspor selesai, lalu data uji, ekspor, dan berkasnya dihapus. Docker Desktop di Mac (2 vCPU, `pm.max_children` 6), 2026-12-03:
+
+| Ukuran | Ekspor | Worker | Permintaan | p50 | p95 | Maks |
+|---|---|---|---|---|---|---|
+| Tanpa ekspor (pembanding, `--baseline=32`), 3 paralel | – | – | 32 | 90 ms | 320 ms | 341 ms |
+| 3 paralel | CSV | 3 s | 100 | 116 ms | 372 ms | 498 ms |
+| 3 paralel | XLSX | 4 s | 84 | 135 ms | 285 ms | 404 ms |
+| 10 paralel | CSV | 4 s | 156 | 365 ms | 801 ms | 1.320 ms |
+
+Pengukuran pertama, sebelum php-fpm dimuat ulang (`kill -USR2 1`), memberi p95 2.599 ms dengan 3 paralel. Pada saat itu pembuatan data uji juga butuh 22,5 detik, dibanding 2,4 detik pada pengukuran sesudahnya, jadi mesin sedang sibuk dan opcache php-fpm sudah lama berjalan (gejala yang sama dengan PERF-2 siaran). Semua pengukuran sesudah php-fpm dimuat ulang lulus. Perlu diukur ulang di server produksi.

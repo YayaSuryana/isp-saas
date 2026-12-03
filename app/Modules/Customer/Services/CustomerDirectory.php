@@ -33,6 +33,51 @@ class CustomerDirectory
     }
 
     /**
+     * Subquery of the ids of the customers the current user may see,
+     * optionally only those of one branch; null when it would not narrow
+     * anything (no branch restriction and no branch asked). For aggregates
+     * and exports, where loading every id into PHP would not scale.
+     */
+    public function visibleQuery(?int $branchId = null): ?Builder
+    {
+        if (! $this->branchContext->has() && $branchId === null) {
+            return null;
+        }
+
+        $branch = $this->branchContext->has() ? $this->branchContext->id() : $branchId;
+
+        return DB::table('customers')
+            ->select('id')
+            ->where('tenant_id', app(TenantContext::class)->id())
+            ->where('branch_id', $branch)
+            ->when($this->branchContext->has() && $branchId !== null && $branchId !== $branch, fn (Builder $query) => $query->whereRaw('false'));
+    }
+
+    /**
+     * Subquery of internet service id and billing package id of the active
+     * tenant (columns id, billing_package_id), to group billing figures by
+     * package in SQL.
+     */
+    public function servicePackageQuery(): Builder
+    {
+        return DB::table('internet_services')
+            ->select(['id', 'billing_package_id'])
+            ->where('tenant_id', app(TenantContext::class)->id());
+    }
+
+    /**
+     * Subquery of id, code, name of every customer of the active tenant
+     * (deleted ones too), to put customer columns in exports. Narrow it
+     * with visibleQuery().
+     */
+    public function identityQuery(): Builder
+    {
+        return DB::table('customers')
+            ->select(['id', 'code', 'name'])
+            ->where('tenant_id', app(TenantContext::class)->id());
+    }
+
+    /**
      * Visible customers whose name or code contains the term.
      *
      * @return list<int>

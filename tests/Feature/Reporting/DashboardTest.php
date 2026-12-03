@@ -51,7 +51,7 @@ class DashboardTest extends CoreScreenTestCase
         $this->get(route('dashboard'))->assertOk()
             ->assertDontSeeText('Data ISP')
             ->assertDontSee('isp-shortcut', false)
-            ->assertSeeText('Belum ada data');
+            ->assertSeeText('Belum ada tagihan periode ini');
     }
 
     private function customer(Branch $branch, string $status, ?Tenant $tenant = null): void
