@@ -17,7 +17,7 @@ Fitur yang terlihat di screenshot UI atau disebut sebagian di KAK, tetapi ditund
 
 | Fitur | Kebutuhan data | Alasan ditunda |
 |---|---|---|
-| Jarak teknisi ke ODP terdekat | Lokasi teknisi (`users.location` atau log lokasi) dan Spatial Query ke `odps` | KAK Tujuan 4 menyebutnya, tetapi KAK Modul 8 dan `docs/scope.md` hanya mencakup jarak calon pelanggan ke ODP. Lokasi teknisi baru tersedia bila App Teknisi (Fase 2) dibangun. |
+| Pelacakan teknisi langsung dan rute | Log lokasi teknisi dan layanan rute peta | Di luar scope menurut `docs/scope.md` bagian 5; antarmuka Teknisi S4.7 tidak mencakupnya. |
 | Portal Pelanggan dan App Teknisi | Lihat `docs/scope.md` bagian 5 | Tidak ada di 9 modul KAK. |
 
 ## Ditolak
