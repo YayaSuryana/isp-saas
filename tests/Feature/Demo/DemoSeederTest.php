@@ -142,6 +142,22 @@ class DemoSeederTest extends TestCase
         $this->assertSame(0, Artisan::call('wallet:reconcile'));
     }
 
+    public function test_every_area_has_odc_odp_and_mapped_customers_within_capacity(): void
+    {
+        $this->seedDemo();
+
+        $this->assertSame([6, 24, 50], [DB::table('odcs')->count(), DB::table('odps')->count(), DB::table('customer_maps')->count()]);
+        $overfull = DB::selectOne(<<<'SQL'
+            select count(*) as n from odps
+            where total_ports < (
+                select count(*) from customer_maps join customers on customers.id = customer_maps.customer_id
+                where customer_maps.odp_id = odps.id and customers.status <> 'terminated'
+            )
+            SQL)->n;
+        $this->assertSame(0, $overfull);
+        $this->assertGreaterThan(0, DB::table('odps')->where('total_ports', 2)->count());
+    }
+
     public function test_running_again_changes_nothing(): void
     {
         $this->seedDemo();

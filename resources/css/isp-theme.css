@@ -2286,3 +2286,322 @@ label {
         content: attr(data-label);
     }
 }
+
+/* Network GIS: Leaflet map, markers, and the nearest ODP list (decision GIS-A). */
+.isp-map {
+    position: relative;
+    z-index: 0;
+    height: 36rem;
+    background-color: var(--isp-muted);
+    font-family: var(--isp-font);
+}
+
+.isp-map--picker {
+    height: 20rem;
+    margin-bottom: 1rem;
+    border: 1px solid var(--isp-border-medium);
+    border-radius: var(--isp-radius);
+    overflow: hidden;
+}
+
+.isp-map__fallback,
+.isp-map__notice {
+    margin: 0;
+    padding: 1rem 1.5rem;
+    font-size: 0.875rem;
+    color: var(--isp-text-muted);
+}
+
+.isp-map__notice {
+    color: var(--isp-warning-text);
+    background-color: var(--isp-warning-bg);
+}
+
+.isp-map-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    margin: 0;
+    padding: 0;
+    font-size: 0.8125rem;
+    color: var(--isp-text-muted);
+    list-style: none;
+}
+
+.isp-map-legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+.isp-map-marker {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-width: 0.75rem;
+    min-height: 0.75rem;
+    border: 2px solid var(--isp-surface);
+    border-radius: 50%;
+    background-color: var(--isp-success);
+    box-shadow: 0 0 0 1px rgba(8, 12, 26, 0.35);
+}
+
+.isp-map-legend .isp-map-marker {
+    width: 0.875rem;
+    height: 0.875rem;
+}
+
+.isp-map-marker--odc {
+    border-radius: 0.25rem;
+    background-color: var(--isp-info-text);
+}
+
+.isp-map-marker--odp.is-low {
+    background-color: var(--isp-warning);
+}
+
+.isp-map-marker--odp.is-full {
+    background-color: var(--isp-danger);
+}
+
+.isp-map-marker--odp.is-nearest {
+    box-shadow: 0 0 0 3px var(--isp-primary-strong);
+}
+
+.isp-map-marker--customer {
+    background-color: var(--isp-border-strong);
+}
+
+.isp-map-marker--customer.is-active { background-color: var(--isp-success-text); }
+.isp-map-marker--customer.is-pending { background-color: var(--isp-info-text); }
+.isp-map-marker--customer.is-isolated { background-color: var(--isp-warning-text); }
+
+.isp-map-marker--candidate {
+    border-width: 3px;
+    background-color: var(--isp-primary-strong);
+    box-shadow: 0 0 0 4px rgba(194, 65, 12, 0.25);
+}
+
+.isp-map-line {
+    stroke: var(--isp-border-strong);
+    stroke-width: 2;
+    stroke-dasharray: 4 6;
+}
+
+.isp-map-line.is-nearest {
+    stroke: var(--isp-primary-strong);
+    stroke-width: 3;
+    stroke-dasharray: none;
+}
+
+.isp-map .leaflet-popup-content-wrapper,
+.isp-map .leaflet-control-layers {
+    border-radius: var(--isp-radius-sm);
+    box-shadow: var(--isp-shadow-sm);
+}
+
+.isp-map .leaflet-control-layers-expanded {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.8125rem;
+}
+
+.isp-map .leaflet-tooltip {
+    font-family: var(--isp-font);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.isp-map-cluster {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    border: 3px solid rgba(255, 255, 255, 0.9);
+    border-radius: 50%;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--isp-surface);
+    background-color: var(--isp-success-text);
+    box-shadow: 0 0 0 1px rgba(8, 12, 26, 0.35);
+}
+
+.isp-map-popup {
+    min-width: 11rem;
+    font-family: var(--isp-font);
+}
+
+.isp-map-popup__title {
+    margin: 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.isp-map-popup__subtitle {
+    margin: 0 0 0.5rem;
+    color: var(--isp-text-muted);
+}
+
+.isp-map-popup__facts {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.125rem 0.75rem;
+    margin: 0;
+}
+
+.isp-map-popup__facts dt {
+    font-weight: 500;
+    color: var(--isp-text-muted);
+}
+
+.isp-map-popup__facts dd {
+    margin: 0;
+}
+
+.isp-map-popup__link {
+    display: inline-block;
+    margin-top: 0.5rem;
+    font-weight: 600;
+}
+
+.isp-nearest-result {
+    margin-top: 1.25rem;
+}
+
+fieldset.isp-nearest-result {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.isp-nearest-result__legend {
+    margin-bottom: 0.25rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.isp-nearest-result[aria-busy='true'],
+[data-gis-nearest-result][aria-busy='true'] {
+    opacity: 0.6;
+}
+
+.isp-nearest {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.isp-nearest__item + .isp-nearest__item {
+    margin-top: 0.5rem;
+}
+
+.isp-nearest__body {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--isp-border-medium);
+    border-radius: var(--isp-radius-sm);
+    font-weight: 400;
+}
+
+.isp-nearest__radio {
+    position: absolute;
+    opacity: 0;
+}
+
+label.isp-nearest__body {
+    cursor: pointer;
+}
+
+.isp-nearest__radio:checked + .isp-nearest__body {
+    border-color: var(--isp-primary-strong);
+    box-shadow: inset 0 0 0 1px var(--isp-primary-strong);
+    background-color: var(--isp-primary-soft);
+}
+
+.isp-nearest__radio:focus-visible + .isp-nearest__body {
+    box-shadow: var(--isp-focus-ring);
+}
+
+.isp-nearest__rank {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    background-color: var(--isp-muted);
+}
+
+.isp-nearest__item:first-child .isp-nearest__rank {
+    color: var(--isp-surface);
+    background-color: var(--isp-primary-strong);
+}
+
+.isp-nearest__main {
+    min-width: 0;
+}
+
+.isp-nearest__code {
+    display: block;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.isp-nearest__name,
+.isp-nearest__ports {
+    display: block;
+    font-size: 0.8125rem;
+    color: var(--isp-text-muted);
+    overflow-wrap: anywhere;
+}
+
+.isp-nearest__ports {
+    color: var(--isp-success-text);
+}
+
+.isp-nearest__distance {
+    font-size: 1rem;
+    white-space: nowrap;
+}
+
+.isp-nearest__empty,
+.isp-nearest__note {
+    margin: 0.75rem 0 0;
+    font-size: 0.8125rem;
+    color: var(--isp-text-muted);
+}
+
+.isp-picker-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: -0.5rem 0 1.25rem;
+}
+
+.isp-csv-sample {
+    margin-bottom: 0.75rem;
+    padding: 0.75rem 1rem;
+    border-radius: var(--isp-radius-sm);
+    font-size: 0.8125rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background-color: var(--isp-muted);
+}
+
+@media (max-width: 767.98px) {
+    .isp-map {
+        height: 26rem;
+    }
+
+    .isp-map--picker {
+        height: 16rem;
+    }
+}

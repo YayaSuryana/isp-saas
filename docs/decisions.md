@@ -14,6 +14,7 @@ Ringkasan keputusan proyek Sistem Manajemen ISP Terpadu. Ruang lingkup ada di `d
 | Database lokal (Mac RAM 8 GB) | Sejak S1.4 Docker Compose menjadi lingkungan standar tim, dengan PostgreSQL 18 + PostGIS dari image buatan sendiri (`postgres:18` + `postgresql-18-postgis-3`) dan `mem_limit` per layanan. Homebrew tetap boleh dipakai sebagai alternatif | Hemat RAM. Image resmi `postgis/postgis` dilaporkan masih amd64-only; `imresamu/postgis` menyediakan arm64 tetapi berstatus eksperimental. Image sendiri jalan native di arm64 dan amd64 | Final |
 | GenieACS | Baru dipasang di Termin 3; sebelum itu FakeDriver | GenieACS membutuhkan MongoDB selain Node.js; MongoDB tidak ada di stack KAK dan menambah beban RAM | Final |
 | Portal Pelanggan dan App Teknisi | Fase 2 / Change Request | Tidak ada di 9 modul KAK | Final |
+| Peta GIS | Leaflet 1.9 + leaflet.markercluster (npm, dibundel Vite), bukan Google Maps seperti tertulis di KAK Modul 8 (`docs/scope.md`). Alamat tile diatur di `MAP_TILE_URL`/`MAP_TILE_ATTRIBUTION` (`config/gis.php`); OpenStreetMap hanya untuk pengembangan dan demo, produksi memakai penyedia tile komersial atau server sendiri. Perhitungan jarak tetap PostGIS | Tanpa kunci API dan tanpa biaya per muat peta; bisa diuji penuh tanpa akun Google; penyedia tile bisa diganti lewat konfigurasi. Penyimpangan dari teks KAK perlu disampaikan ke pemberi kerja sebelum penerimaan Termin 4 | Final (GIS-A, 2026-12-03) |
 
 ## Pertanyaan Terbuka
 

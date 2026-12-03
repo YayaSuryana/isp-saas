@@ -4,6 +4,7 @@
 
 - Laravel (PHP), PostgreSQL + PostGIS, Redis, Eloquent
 - Frontend: Blade + Bootstrap 4.x, kelas buatan sendiri diawali `isp-`
+- Peta: Leaflet + leaflet.markercluster (npm, bukan Google Maps; keputusan GIS-A), tile dari `MAP_TILE_URL` (`config/gis.php`)
 - FreeRADIUS native (PostgreSQL), MikroTik API, GenieACS
 - Lingkungan standar: Docker Compose (`docker-compose.yml`): nginx, app (php-fpm 8.4), postgres (PostgreSQL 18 + PostGIS 3), redis. Worker dan scheduler ada di profile `queue`.
 - Port host: web 8080, postgres 5433, redis 6380. PostgreSQL dan Redis Homebrew tetap boleh dipakai sebagai alternatif lewat `.env.example`.
@@ -57,6 +58,7 @@ Semua perintah dijalankan di container app.
 - Tagihan berulang: `docker compose exec app php artisan billing:run --sync` (tanpa `--sync` = lewat queue; terjadwal harian 00:15 WIB)
 - Isolir otomatis: `docker compose exec app php artisan billing:isolate` (terjadwal tiap 15 menit, tiap tenant sekali sehari setelah `billing.isolation_time`; `--force` jalankan ulang, `--sync` tanpa queue). Job gagal permanen tampil di System Status
 - Pengingat tagihan: `docker compose exec app php artisan billing:remind` (terjadwal tiap 15 menit, sekali sehari setelah `billing.reminder_time`; `--force` jalankan ulang). Siaran WhatsApp (GAMAS, pengingat) dikirim bertahap oleh worker; `helpdesk:broadcasts-resume` (tiap menit) melanjutkan yang tertunda
+- Peta dan ODP terdekat: menu Network GIS (`/network-gis`); impor koordinat ODC/ODP dari CSV di `/network-gis/import`. Setelah mengubah `resources/js/gis.js` atau CSS jalankan `npm run build` di host
 - Uji web saat siaran (PERF-2): `docker compose exec app php scripts/perf/web-during-broadcast.php --email=noc@demo-nusantara.test` (docs/performa.md)
 - GenieACS (MongoDB + GenieACS): nyalakan `docker compose --profile acs up -d`, matikan `docker compose --profile acs stop genieacs mongo`; sinkron perangkat `docker compose exec app php artisan acs:sync` (docs/integrasi.md bagian 8)
 - Jalankan tes: `docker compose exec app php artisan test`

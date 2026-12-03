@@ -80,3 +80,40 @@ docker compose exec app php artisan optimize:clear
 
 Opsi: `--recipients` (0 = tanpa siaran), `--batch-size`, `--batch-delay`, `--requests`, `--concurrency`, `--base` (bawaan `http://nginx`), `--json`. Siaran dibatalkan di akhir; baris uji tetap di `notification_logs` dengan kunci `perf:{run}:{n}`. Keluar dengan kode 1 bila ada respons bukan 200 atau p95 ≥ 2 detik.
 
+
+## Indeks GIST: pencarian ODP terdekat (sesi GIS)
+
+Bukan target PERF tersendiri. KAK Modul 8 meminta Spatial Query PostGIS untuk jarak calon pelanggan ke ODP terdekat; bagian ini menunjukkan query itu memakai indeks GIST `odps_location_spatialindex` (dibuat S1.3), bukan membaca seluruh tabel.
+
+Diukur oleh `tests/Feature/Gis/NearestOdpTest.php` (`test_the_query_uses_the_gist_index_on_odps_location`), dijalankan di setiap `php artisan test`: 10.000 ODP sintetis + 3 fixture dalam satu tenant, `ANALYZE`, lalu `EXPLAIN` atas query yang benar-benar dikirim `OdpSearch::nearest()` (titik -6,9147, 107,6098; radius 500 m). Dengan hanya 3 baris PostgreSQL memilih Seq Scan karena lebih murah, jadi tes memakai data yang cukup banyak dan tidak mematikan `enable_seqscan`. Rencana pada PostgreSQL 18 + PostGIS 3 (lingkungan pengembangan, 2026-12-03):
+
+```
+Limit  (cost=130.07..130.07 rows=1 width=187)
+  ->  Sort  (cost=130.07..130.07 rows=1 width=187)
+        Sort Key: (st_distance(odps.location, '0101…'::geography, true)), odps.code
+        ->  Nested Loop Left Join  (cost=13.71..130.06 rows=1 width=187)
+              Join Filter: (customer_maps.odp_id = odps.id)
+              Filter: ((odps.total_ports - COALESCE((count(*)), '0'::bigint)) > 0)
+              ->  Nested Loop  (cost=4.46..108.26 rows=1 width=187)
+                    ->  Bitmap Heap Scan on odps  (cost=4.32..99.95 rows=1 width=77)
+                          Filter: ((tenant_id = '1'::bigint) AND st_dwithin(location, '0101…'::geography, '500'::double precision, true))
+                          ->  Bitmap Index Scan on odps_location_spatialindex  (cost=0.00..4.32 rows=6 width=0)
+                                Index Cond: (location && _st_expand('0101…'::geography, '500'::double precision))
+                    ->  Index Scan using odcs_pkey on odcs  (cost=0.14..8.16 rows=1 width=126)
+                          Index Cond: (id = odps.odc_id)
+              ->  GroupAggregate  (cost=9.24..9.26 rows=1 width=16)
+                    ...  (port terpakai per ODP dari customer_maps)
+```
+
+- `Bitmap Index Scan on odps_location_spatialindex` dengan `Index Cond: location && _st_expand(titik, 500)`: indeks GIST mengambil hanya ODP di kotak sekitar radius (perkiraan 6 dari 10.003 baris).
+- `st_dwithin(...)` di `Filter` memeriksa jarak tepat pada baris hasil indeks; ODP penuh dibuang oleh `Filter` port, lalu hasil diurutkan menurut `st_distance`.
+- Tes gagal bila rencana tidak memuat pemindaian indeks itu atau memuat `Seq Scan on odps`.
+- Akurasi jarak: tes membandingkan `ST_Distance` (elipsoid WGS 84) dengan rumus haversine (bola, R = 6.371.008,8 m) dalam toleransi 0,5% atau 2 m, mana yang lebih besar. Hasil terukur:
+
+| ODP fixture | Haversine | ST_Distance | Selisih |
+|---|---|---|---|
+| ODP-C (penuh) | 59,821 m | 59,549 m | −0,27 m (−0,45%) |
+| ODP-A, 0,001° ke utara | 111,195 m | 110,590 m | −0,61 m (−0,54%) |
+| ODP-B, 0,0032° ke timur | 353,236 m | 353,649 m | +0,41 m (+0,12%) |
+
+  Dekat khatulistiwa busur meridian di elipsoid sekitar 0,5% lebih pendek dari bola, sehingga ODP-A sedikit melewati 0,5% dan lolos lewat batas 2 m. Pada jarak ratusan meter selisih ini di bawah 1 m.

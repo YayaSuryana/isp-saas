@@ -5,6 +5,9 @@ namespace App\Modules\Customer\Services;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Models\InternetService;
 use App\Shared\Tenancy\BranchContext;
+use App\Shared\Tenancy\TenantContext;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Read access to customers for other modules, in the active tenant and,
@@ -47,7 +50,7 @@ class CustomerDirectory
      * Name and code of the visible customers among the ids.
      *
      * @param  list<int>  $customerIds
-     * @return array<int, array{name: string, code: string, phone: ?string}>
+     * @return array<int, array{name: string, code: string, phone: ?string, status: string}>
      */
     public function summaries(array $customerIds): array
     {
@@ -57,9 +60,23 @@ class CustomerDirectory
 
         return Customer::query()
             ->whereIn('id', array_values(array_unique($customerIds)))
-            ->get(['id', 'name', 'code', 'phone'])
-            ->mapWithKeys(fn (Customer $customer): array => [$customer->id => ['name' => $customer->name, 'code' => $customer->code, 'phone' => $customer->phone]])
+            ->get(['id', 'name', 'code', 'phone', 'status'])
+            ->mapWithKeys(fn (Customer $customer): array => [$customer->id => ['name' => $customer->name, 'code' => $customer->code, 'phone' => $customer->phone, 'status' => $customer->status]])
             ->all();
+    }
+
+    /**
+     * Subquery of the ids of customers that hold an ODP port: not deleted and
+     * not terminated (decision GIS-D). Tenant wide, whatever the user's
+     * branch, because a port is taken for everyone.
+     */
+    public function portHolders(): Builder
+    {
+        return DB::table('customers')
+            ->select('id')
+            ->where('tenant_id', app(TenantContext::class)->id())
+            ->whereNull('deleted_at')
+            ->where('status', '!=', CustomerStatus::Terminated->value);
     }
 
     /**
