@@ -1,0 +1,10 @@
+/*
+ * Technician bundle (S4.7): Bootstrap 4 as shipped, DM Sans, and the field
+ * styles. No admin theme and no jQuery.
+ */
+@import 'bootstrap/dist/css/bootstrap.css';
+@import '@fontsource/dm-sans/latin-400.css';
+@import '@fontsource/dm-sans/latin-500.css';
+@import '@fontsource/dm-sans/latin-600.css';
+@import '@fontsource/dm-sans/latin-700.css';
+@import './isp-teknisi.css';

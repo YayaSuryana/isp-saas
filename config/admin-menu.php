@@ -6,9 +6,13 @@
  * permissions: an item shows when the user holds at least one of them; an
  * empty list means every signed-in user. The same list protects the route,
  * so a hidden item is also a 403. Mapping approved in session S2.4.
+ *
+ * technician_routes: the only admin screens a Teknisi uses (S4.7-E); the
+ * rest of the panel sends them to /teknisi and is left out of the sidebar.
  */
 
 return [
+    'technician_routes' => ['customers.*', 'services.*', 'devices.*', 'network-gis.*'],
     'main' => [
         ['label' => 'Dashboard', 'icon' => 'space_dashboard', 'route' => 'dashboard', 'active' => 'dashboard', 'permissions' => []],
         ['label' => 'Customers', 'icon' => 'group', 'route' => 'customers.index', 'active' => 'customers.*', 'permissions' => ['customer.view']],

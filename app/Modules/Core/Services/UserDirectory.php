@@ -32,6 +32,23 @@ class UserDirectory
     }
 
     /**
+     * Names of the authors of ticket replies (S4.7). Tenant wide, whatever
+     * the reader's branch: a technician bound to a branch must still see
+     * who at head office (NOC, Helpdesk without a branch) wrote to them.
+     *
+     * @param  list<int>  $userIds
+     * @return array<int, string> user id => name
+     */
+    public function authorNames(array $userIds): array
+    {
+        if ($userIds === []) {
+            return [];
+        }
+
+        return DB::table('users')->where('tenant_id', app(TenantContext::class)->id())->whereIn('id', $userIds)->pluck('name', 'id')->all();
+    }
+
+    /**
      * Active Teknisi of the active tenant, for ticket assignment: those of
      * the branch and those without a branch (R1).
      *
@@ -70,5 +87,23 @@ class UserDirectory
     public function isReseller(Authenticatable $user): bool
     {
         return $user instanceof User && $user->hasRole(SystemRole::Reseller->value);
+    }
+
+    /**
+     * Checked in the user's home tenant, so it also holds right after login,
+     * before the request has an active tenant.
+     */
+    public function isTechnician(Authenticatable $user): bool
+    {
+        return $user instanceof User && app(TenantContext::class)->run((int) $user->tenant_id, function () use ($user): bool {
+            $user->unsetRelation('roles');
+
+            return $user->hasRole(SystemRole::Teknisi->value);
+        });
+    }
+
+    public function isSuperadmin(Authenticatable $user): bool
+    {
+        return $user instanceof User && $user->isSuperadmin();
     }
 }

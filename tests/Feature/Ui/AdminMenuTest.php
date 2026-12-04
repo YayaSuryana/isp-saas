@@ -13,7 +13,8 @@ use Tests\TestCase;
 /**
  * The sidebar shows exactly the menus a role may open, and every menu route
  * answers 200 for those roles and 403 for the rest. The expected menus are
- * written out from the mapping approved in S2.4 and docs/rbac.md.
+ * written out from the mapping approved in S2.4 and docs/rbac.md. Teknisi
+ * works from /teknisi (S4.7-E): see Teknisi\FieldAccessTest.
  */
 class AdminMenuTest extends TestCase
 {
@@ -43,7 +44,6 @@ class AdminMenuTest extends TestCase
             'Admin Cabang' => [SystemRole::AdminCabang, $everything],
             'NOC' => [SystemRole::Noc, $withoutSettings],
             'Keuangan' => [SystemRole::Keuangan, $withoutSettings],
-            'Teknisi' => [SystemRole::Teknisi, $withoutSettings],
             'Helpdesk' => [SystemRole::Helpdesk, $withoutSettings],
             'Reseller' => [SystemRole::Reseller, [...self::ALWAYS, 'Billing']],
             'Eksekutif' => [SystemRole::Eksekutif, $everything],

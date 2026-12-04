@@ -3,11 +3,13 @@
 namespace App\Modules\Helpdesk\Providers;
 
 use App\Modules\Helpdesk\Console\ResumeBroadcastsCommand;
+use App\Modules\Helpdesk\Http\Middleware\EnsureFieldUser;
 use App\Modules\Helpdesk\Integrations\FakeMessageDriver;
 use App\Modules\Helpdesk\Integrations\MessageDriver;
 use App\Shared\Integrations\DriverResolver;
 use App\Shared\Providers\ModuleServiceProvider;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Routing\Router;
 
 class HelpdeskServiceProvider extends ModuleServiceProvider
 {
@@ -28,10 +30,13 @@ class HelpdeskServiceProvider extends ModuleServiceProvider
     }
 
     /**
-     * Broadcast watchdog every minute (decision NTF-E).
+     * Broadcast watchdog every minute (decision NTF-E); `field` middleware
+     * for the technician screens (S4.7).
      */
     public function boot(): void
     {
+        $this->app->make(Router::class)->aliasMiddleware('field', EnsureFieldUser::class);
+
         parent::boot();
 
         if ($this->app->runningInConsole()) {

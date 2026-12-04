@@ -35,7 +35,7 @@ class CashierTest extends PaymentTestCase
 
     public function test_only_keuangan_can_use_the_cashier(): void
     {
-        foreach ([SystemRole::AdminCabang, SystemRole::Noc, SystemRole::Helpdesk, SystemRole::Eksekutif, SystemRole::Teknisi] as $role) {
+        foreach ([SystemRole::AdminCabang, SystemRole::Noc, SystemRole::Helpdesk, SystemRole::Eksekutif] as $role) {
             $this->signIn($this->userWithRole($role));
             $this->get(route('billing.index'))->assertOk()->assertDontSeeText('Bayar di Kasir')->assertDontSee('id="cashier-'.$this->invoice->id.'"', false);
             $this->pay()->assertForbidden();

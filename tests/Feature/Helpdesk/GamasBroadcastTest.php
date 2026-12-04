@@ -83,7 +83,7 @@ class GamasBroadcastTest extends BroadcastTestCase
         $this->drain();
 
         $this->assertSame(['sent' => 3, 'skipped' => 2], DB::table('notification_logs')->where('gamas_id', $gamas->id)
-            ->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status')->map(fn ($n) => (int) $n)->all());
+            ->selectRaw('status, count(*) as n')->groupBy('status')->orderBy('status')->pluck('n', 'status')->map(fn ($n) => (int) $n)->all());
         $this->assertCount(3, $this->messages->sent());
     }
 
@@ -159,7 +159,7 @@ class GamasBroadcastTest extends BroadcastTestCase
     {
         $gamas = Gamas::factory()->create(['tenant_id' => $this->tenant->id, 'area_id' => $this->areaA->id, 'status' => 'active']);
 
-        $this->signIn($this->userWithRole(SystemRole::Teknisi));
+        $this->signIn($this->userWithRole(SystemRole::Eksekutif));
         $this->get(route('tickets.gamas.show', $gamas))->assertOk()->assertDontSeeText('Tandai pulih');
         $this->get(route('tickets.gamas.create'))->assertForbidden();
         $this->post(route('tickets.gamas.resolve', $gamas))->assertForbidden();
