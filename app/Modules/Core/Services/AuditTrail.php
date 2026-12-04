@@ -95,14 +95,30 @@ class AuditTrail
 
         $this->tenantContext->run($tenantId, fn () => AuditLog::create([
             'tenant_id' => $tenantId,
-            'user_id' => Auth::id(),
+            'user_id' => Auth::guard('web')->id(),
             'action' => $action,
             'auditable_type' => $model->getMorphClass(),
             'auditable_id' => $model->getKey(),
             'old_values' => Arr::except($old, self::SECRET_ATTRIBUTES) ?: null,
-            'new_values' => Arr::except($new, self::SECRET_ATTRIBUTES) ?: null,
+            'new_values' => Arr::except([...$new, ...$this->portalActor()], self::SECRET_ATTRIBUTES) ?: null,
             'ip_address' => Request::ip(),
             'user_agent' => Request::userAgent(),
         ]));
+    }
+
+    /**
+     * A customer acting in the portal has no users row: user_id stays NULL
+     * and the customer is named in new_values (docs/rbac.md, Akses Portal
+     * Pelanggan).
+     *
+     * @return array{via?: string, customer_id?: int}
+     */
+    private function portalActor(): array
+    {
+        if (Auth::guard('web')->hasUser() || ! Auth::guard('customer')->hasUser()) {
+            return [];
+        }
+
+        return ['via' => 'portal', 'customer_id' => (int) Auth::guard('customer')->user()->getAttribute('customer_id')];
     }
 }

@@ -206,6 +206,8 @@ Membaca memakai path pertama yang dilaporkan perangkat. Menulis memakai path per
 
 Galat driver diteruskan ke pemanggil dan tidak dicatat.
 
+Dari portal pelanggan (PRT-F) aksi yang sama dicatat dengan `user_id` kosong dan `new_values` ditambah `via: portal` dan `customer_id`. Portal membatasi restart 3 kali per 30 menit per perangkat dan ubah Wi-Fi 5 kali per jam per pelanggan; galat driver tampil sebagai pesan ramah tanpa dicatat.
+
 ### Tes
 
 - `tests/Feature/Integrations/GenieAcs/GenieAcsDriverContractTest`: `AcsDriverContract` terhadap driver nyata dengan NBI tiruan (`FakeGenieAcsNbi`, `Http::fake`), di setiap `php artisan test` (ACS-E). `GenieAcsDriverTest` menguji pemetaan vendor, halaman, jendela online, galat, coba ulang, dan password.
@@ -235,6 +237,14 @@ Kurang bayar menjadi cicilan; lebih bayar dicatat penuh dan ditandai untuk ditan
 `FakePaymentGateway::signedWebhook(array $data)` menandatangani body JSON apa pun untuk tes (mis. dengan field kartu atau nominal berbeda), di samping `webhookFor(Charge, PaymentStatus)`.
 
 Kwitansi WhatsApp (`Billing\\Jobs\\SendPaymentReceipt`) memakai `MessageDriver` lewat `Helpdesk\\Services\\NotificationSender`, yang mencatat ke `notification_logs` dan tidak mengirim ulang pesan dengan kunci yang sama (`payment:{id}`). Isinya teks dengan tautan bertanda tangan ke struk PDF, berlaku 30 hari (`/receipts/{tenant}/{payment}`).
+
+### Bayar dari portal pelanggan (PRT-E)
+
+1. Pelanggan menekan Bayar. `Billing\\Services\\PortalCheckout::start` memanggil `PaymentGateway::createCharge` dan menyimpan hasilnya di `payment_charges` (`pending`, berlaku 24 jam). Tagihan `pending` yang masih berlaku lebih dari 10 menit dengan nominal sama dipakai ulang, sehingga tekan dua kali tidak membuat dua tagihan di gateway.
+2. Pelanggan diarahkan ke `payment_url` gateway.
+3. Gateway mengirim webhook ke URL di atas. `PaymentService::recordGateway` mencatat pembayaran, menandai `payment_charges` menjadi `paid`, dan `InvoicePaid` membuka isolir lewat `RestoreService` (bagian 10).
+
+Dengan `FakePaymentGateway` (driver `fake`, bukan production) langkah 2 diganti halaman simulasi `/portal/simulasi-bayar/{reference}`: tombol "Bayar (simulasi berhasil)" membuat webhook bertanda tangan dan memprosesnya lewat `PaymentWebhookController`, jadi jalurnya sama dengan webhook sungguhan. Di production atau dengan driver lain halaman ini 404.
 
 
 ## 10. Job antrean ke router dan RADIUS (isolir otomatis)

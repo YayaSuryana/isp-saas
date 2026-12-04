@@ -37,4 +37,13 @@ class TenantAccess
 
         return 'Akun ISP Anda tidak aktif. Hubungi pengelola platform.';
     }
+
+    /**
+     * Same check for a customer portal account, which has no flags of its
+     * own: only the tenant decides.
+     */
+    public function customerDenialReason(int $tenantId): ?string
+    {
+        return Tenant::query()->find($tenantId)?->isAccessible() ? null : 'Layanan portal ISP Anda sedang tidak tersedia. Hubungi ISP Anda.';
+    }
 }

@@ -157,7 +157,7 @@ class UserManagementTest extends CoreScreenTestCase
         $this->post(route('logout'));
 
         $this->post(route('login.store'), ['email' => $target->email, 'password' => 'password'])
-            ->assertSessionHasErrors(['email' => 'Email atau password salah.']);
+            ->assertSessionHasErrors(['email' => 'Email, ID pelanggan, atau password salah.']);
     }
 
     public function test_area_must_belong_to_the_chosen_branch(): void

@@ -332,6 +332,35 @@ Dipakai `Bus::batch()` untuk broadcast GAMAS bertahap.
 | installed_at | timestamp | |
 | created_at, updated_at | timestamp | |
 
+### Portal Pelanggan [TAMBAHAN]
+
+**customer_accounts** [TAMBAHAN]
+
+| Kolom | Tipe | Kunci |
+|---|---|---|
+| id | bigint | PK |
+| tenant_id | bigint | FK → tenants.id |
+| customer_id | bigint | FK → customers.id; unik |
+| password | varchar(255), NULL | hash; NULL sampai pelanggan mengatur kata sandi |
+| remember_token | varchar(100), NULL | |
+| last_login_at | timestamp, NULL | |
+| last_login_ip | inet, NULL | |
+| created_at, updated_at | timestamp | |
+
+- Akun login portal, satu per pelanggan, guard `customer` terpisah dari `users` (PRT-A, PRT-B). Login di `/login` yang sama dengan staf memakai email atau ID pelanggan (`customers.code`). Pelanggan berstatus `terminated` tidak bisa masuk.
+- Dibuat saat pelanggan pertama kali meminta tautan "Atur/Lupa kata sandi" (PRT-C), atau oleh DemoSeeder.
+
+**customer_password_reset_tokens** [TAMBAHAN]
+
+| Kolom | Tipe | Kunci |
+|---|---|---|
+| customer_account_id | bigint | PK, FK → customer_accounts.id |
+| tenant_id | bigint | FK → tenants.id |
+| token | varchar(255) | hash token |
+| created_at | timestamp | |
+
+- Satu token aktif per akun, berlaku 60 menit, sekali pakai. Dikirim ke email pelanggan, atau WhatsApp bila email kosong; `notification_logs` mencatat isi pesan tanpa tautan.
+
 ## 3. Billing
 
 **billing_packages**
@@ -433,6 +462,24 @@ Dipakai `Bus::batch()` untuk broadcast GAMAS bertahap.
 - Setiap webhook payment gateway yang diterima, apa pun hasilnya. Append-only (trigger menolak UPDATE dan DELETE), seperti `audit_logs`.
 - `payload` adalah body mentah tanpa field kartu (kunci `*card*`, `cvv`, `expiry`, dan sejenisnya dibuang; deret 13–19 angka disamarkan). `headers` tanpa `Authorization` dan cookie.
 - `result`: `recorded`, `duplicate`, `ignored` (status bukan `paid`), `rejected` (tanda tangan salah, 401), `error` (isi tak terbaca atau invoice tidak dikenal, 422).
+
+**payment_charges** [TAMBAHAN]
+
+| Kolom | Tipe | Kunci |
+|---|---|---|
+| id | bigint | PK |
+| tenant_id | bigint | FK → tenants.id |
+| invoice_id | bigint | FK → invoices.id; indeks `(invoice_id, status)` |
+| gateway | varchar(50) | |
+| reference | varchar(100) | unik `(tenant_id, gateway, reference)` |
+| amount | decimal(15,2) | |
+| payment_url | varchar(2048) | |
+| status | varchar(20) | `pending`, `paid`, `expired` |
+| expires_at | timestamp | |
+| created_at, updated_at | timestamp | |
+
+- Tagihan yang dibuat di payment gateway saat pelanggan menekan Bayar di portal (PRT-E). Satu tagihan `pending` per invoice: dipakai ulang selama nominal sama dan masih berlaku lebih dari 10 menit, selain itu yang lama ditandai `expired` dan dibuat yang baru (berlaku 24 jam).
+- Menjadi `paid` saat webhook yang sama dicatat `PaymentService::recordGateway`. Invoice tetap lunas lewat `payments`, bukan lewat tabel ini.
 
 ### Isolir Otomatis [TAMBAHAN]
 
@@ -898,13 +945,16 @@ Notifikasi (pengingat tagihan, kwitansi, broadcast GAMAS) dijalankan lewat queue
 | id | bigint | PK |
 | tenant_id | bigint | FK → tenants.id |
 | ticket_id | bigint | FK → tickets.id |
-| user_id | bigint | FK → users.id |
+| user_id | bigint, NULL [TAMBAHAN] | FK → users.id |
+| customer_id [TAMBAHAN] | bigint, NULL | FK → customers.id |
 | message | text | |
 | is_internal | boolean | |
 | submission_key [TAMBAHAN] | uuid, NULL | kunci form lapangan; unik `(tenant_id, submission_key)` |
 | created_at, updated_at | timestamp | |
 
 `submission_key` (S4.7-C): form lapangan yang terkirim dua kali (koneksi buruk) tercatat sekali.
+
+`customer_id` (PRT-G): balasan pelanggan dari portal. Tepat satu penulis per balasan, dijaga `CHECK ((user_id IS NULL) <> (customer_id IS NULL))`. Balasan pelanggan selalu `is_internal = false`.
 
 **ticket_attachments** [TAMBAHAN]
 

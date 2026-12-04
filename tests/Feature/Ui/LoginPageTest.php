@@ -20,7 +20,7 @@ class LoginPageTest extends TestCase
             ->assertOk()
             ->assertSee('action="'.route('login.store').'"', false)
             ->assertSee('name="_token"', false)
-            ->assertSee('<label for="email">Email</label>', false)
+            ->assertSee('<label for="email">Email atau ID pelanggan</label>', false)
             ->assertSee('<label for="password">Password</label>', false);
     }
 
@@ -54,7 +54,7 @@ class LoginPageTest extends TestCase
             ->assertRedirect(route('login'));
 
         $this->get(route('login'))
-            ->assertSeeText('Email atau password salah.')
+            ->assertSeeText('Email, ID pelanggan, atau password salah.')
             ->assertSee('aria-invalid="true"', false)
             ->assertSee('value="'.$user->email.'"', false);
 
@@ -66,7 +66,7 @@ class LoginPageTest extends TestCase
         $this->from(route('login'))->post(route('login.store'), [])->assertRedirect(route('login'));
 
         $this->get(route('login'))
-            ->assertSeeText('Email wajib diisi.')
+            ->assertSeeText('Email atau ID pelanggan wajib diisi.')
             ->assertSeeText('Password wajib diisi.');
     }
 

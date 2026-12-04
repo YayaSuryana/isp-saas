@@ -21,7 +21,7 @@ class AuditLogTenantBypassRecorder implements TenantBypassRecorder
 
     public function record(string $reason, ?int $activeTenantId): void
     {
-        $user = Auth::user();
+        $user = Auth::guard('web')->user();
 
         if ($user === null) {
             $this->fallback->record($reason, $activeTenantId);

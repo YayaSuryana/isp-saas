@@ -51,6 +51,7 @@ docker compose exec app php artisan db:seed --class=DemoSeeder
 
 - Paket per tenant (harga dari contoh LKP, pajak 11%, kategori `ftth`): Home Fiber 20 Mbps Rp120.000, Home Fiber 50 Mbps Rp142.500, Home Fiber 100 Mbps Rp150.000. Pelanggan terbagi 5:3:2 ke ketiga paket.
 - Status pelanggan dan layanannya, dari setiap 10 pelanggan di satu cabang: 7 Aktif, 1 Menunggu, 1 Isolir, 1 Berhenti.
+- Di setiap tenant, `CUST-00006` (layanan `SV-00006`) diisolir oleh isolir otomatis karena satu invoice bulan lalu lewat jatuh tempo (lihat Portal pelanggan).
 - Profil voucher hotspot per tenant (router cabang utama): Voucher 1 Hari (harga Rp5.000, harga reseller Rp4.000, 5M/5M) dan Voucher 7 Hari (Rp25.000, reseller Rp20.000, 10M/10M).
 - Wallet reseller (top-up dicatat akun Keuangan, voucher lewat `VoucherBatchService`, sehingga `wallet:reconcile` bersih):
 
@@ -62,3 +63,17 @@ docker compose exec app php artisan db:seed --class=DemoSeeder
   | reseller@demo-priangan.test | RSL-001 | Rp300.000 | 10 × Voucher 1 Hari | Rp260.000 |
 
 - Setiap pelanggan punya satu layanan PPPoE (`SV-xxxxx`, username `nus00001`, `pri00001`) di router cabangnya. Router demo tidak terhubung ke MikroTik mana pun.
+
+## Portal pelanggan
+
+Pelanggan masuk di `/login` yang sama dengan staf, memakai email atau ID pelanggan, lalu diarahkan ke `/portal`. Setiap pelanggan yang tidak berstatus Berhenti punya akun portal dengan kata sandi `DEMO_PASSWORD`.
+
+- Kedua tenant memakai kode `CUST-00001` sampai `CUST-00015` dan kata sandi yang sama, jadi login dengan ID itu ditolak sebagai "terdaftar di lebih dari satu ISP". Pakai email pelanggan (di menu Pelanggan), atau ID `CUST-00016` ke atas (hanya ada di ISP Demo Nusantara).
+- Invoice bulan berjalan dibuat lewat `BillingService` saat seeder berjalan.
+- Perangkat ONT muncul setelah `acs:sync` (docs/integrasi.md bagian 8); seeder tidak membuat `acs_devices`.
+
+Alur bayar sampai buka isolir (perlu worker: `docker compose --profile queue up -d`):
+
+1. Masuk dengan `dian.nasyidah6@mail.test` (`CUST-00006` ISP Demo Nusantara; di ISP Demo Priangan `irma.nasyidah6@mail.test`). Beranda menampilkan "Layanan Anda sedang diisolir" dan invoice bulan lalu.
+2. Tekan Bayar sekarang. Halaman simulasi payment gateway terbuka (hanya driver `fake`, bukan production).
+3. Tekan "Bayar (simulasi berhasil)". Invoice menjadi Lunas, dan setelah worker memproses job buka isolir, Beranda menampilkan "Layanan aktif".

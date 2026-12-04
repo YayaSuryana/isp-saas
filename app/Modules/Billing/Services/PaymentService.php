@@ -143,6 +143,7 @@ class PaymentService
                 }
 
                 $owedAfter = bccomp($amount, $owed, 2) >= 0 ? '0.00' : Rupiah::subtract($owed, $amount);
+                app(PortalCheckout::class)->markPaid($notification->gateway, $notification->reference);
                 $settled = $invoice->status === InvoiceStatus::Unpaid->value && $this->settleIfCovered($invoice, $owedAfter, $payment->id);
 
                 return new PaymentResult($payment->id, $amount, $owedAfter, $settled, excess: $excess);

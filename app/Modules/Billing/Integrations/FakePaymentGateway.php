@@ -84,7 +84,9 @@ class FakePaymentGateway implements PaymentGateway
             return $existing;
         }
 
-        $reference = sprintf('FAKE-%06d', ++$this->sequence);
+        // The random part keeps references unique across requests: the
+        // sequence starts again in every process (decision PRT-E).
+        $reference = sprintf('FAKE-%06d-%s', ++$this->sequence, strtoupper(bin2hex(random_bytes(3))));
 
         return $this->charges[$request->invoiceNumber] = new Charge(
             $this->name(), $reference, $request->invoiceNumber, $request->amount,

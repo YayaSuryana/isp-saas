@@ -113,7 +113,10 @@
                     @foreach ($replies as $reply)
                         <li @class(['isp-msg', 'isp-msg--internal' => $reply->is_internal])>
                             <div class="isp-msg__head">
-                                <strong>{{ $authors[$reply->user_id] ?? 'Pengguna' }}</strong>
+                                <strong>{{ $reply->customer_id ? ($customer['name'] ?? 'Pelanggan') : ($authors[$reply->user_id] ?? 'Pengguna') }}</strong>
+                                @if ($reply->customer_id)
+                                    <span class="isp-badge isp-badge--info">Pelanggan</span>
+                                @endif
                                 @if ($reply->is_internal)
                                     <span class="isp-badge isp-badge--warning"><x-isp.icon name="lock" />Catatan internal</span>
                                 @endif

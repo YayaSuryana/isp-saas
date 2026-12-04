@@ -2,7 +2,7 @@
 
 Status: **Disetujui (2026-12-01).** Diterapkan di S2.3: `App\Modules\Core\Rbac\RoleMatrix`, diuji terhadap dokumen ini oleh `tests/Feature/Rbac/RolePermissionMatrixTest.php`.
 
-Sumber: `docs/_sumber/arsitektur.md` (Tabel 4a aktor/aksi, Tabel 4b alur kerja, Tabel 4 komponen), `docs/_sumber/kak.md` (Bab II 2.2), `docs/scope.md`, screenshot `docs/ui/admin-*.png`. Layar `customer-*` dan `teknisi-*` termasuk Fase 2 (`docs/scope.md` bagian 5), jadi tidak dipakai sebagai dasar.
+Sumber: `docs/_sumber/arsitektur.md` (Tabel 4a aktor/aksi, Tabel 4b alur kerja, Tabel 4 komponen), `docs/_sumber/kak.md` (Bab II 2.2), `docs/scope.md`, screenshot `docs/ui/admin-*.png`. Layar `customer-*` dan `teknisi-*` tidak dipakai sebagai dasar matriks: teknisi memakai peran Teknisi, dan pelanggan bukan pengguna panel (lihat bagian Akses Portal Pelanggan).
 
 ## Prinsip: luwes secara bawaan
 
@@ -109,6 +109,15 @@ Format `<modul>.<aksi>`, ditentukan oleh kode aplikasi (cocok dengan permission 
 - Peran Superadmin bersifat global (`roles.tenant_id` NULL). Peran lain dibuat per tenant.
 - Akun Superadmin tetap punya `tenant_id` (kolom wajib di `users`, lihat S2) sebagai tenant asal. Akses ke tenant lain hanya lewat `withoutTenantScope` yang tercatat.
 - Hanya Superadmin yang bisa membuat tenant dan memberi peran Superadmin. Admin Cabang tidak bisa memberi peran Superadmin (catatan ²).
+
+## Akses Portal Pelanggan
+
+Pelanggan tidak punya peran atau permission. Akunnya di `customer_accounts` (guard `customer`), terpisah dari `users`.
+
+- Login di `/login` yang sama dengan staf. Kredensial dicek sebagai staf dulu, lalu sebagai pelanggan (email atau ID pelanggan). Staf diarahkan ke panel, pelanggan ke `/portal`.
+- Pelanggan hanya melihat dan mengubah data dengan `customer_id` miliknya di tenantnya. Data lain dijawab 404.
+- Aksi pelanggan (ubah Wi-Fi, restart ONT, buat dan balas tiket, ganti kata sandi) tercatat di `audit_logs` dengan `user_id` NULL dan `new_values.via = portal` + `customer_id`.
+- Batas frekuensi: restart ONT 3 kali per 30 menit per perangkat, ubah Wi-Fi 5 kali per jam per pelanggan, tiket baru 5 per jam per pelanggan.
 
 ## Pertanyaan Terbuka
 

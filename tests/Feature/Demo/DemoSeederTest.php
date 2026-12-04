@@ -3,6 +3,7 @@
 namespace Tests\Feature\Demo;
 
 use App\Modules\Core\Rbac\SystemRole;
+use Carbon\CarbonImmutable;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
@@ -52,7 +53,8 @@ class DemoSeederTest extends TestCase
         $this->assertSame(15, DB::table('customers')->where('tenant_id', $this->tenantId('demo-priangan.test'))->count());
 
         $this->assertSame(
-            ['active' => 34, 'isolated' => 6, 'pending' => 6, 'terminated' => 4],
+            // The status cycle gives 34/6/6/4; the portal demo isolates SV-00006 in each tenant.
+            ['active' => 32, 'isolated' => 8, 'pending' => 6, 'terminated' => 4],
             DB::table('customers')->selectRaw('status, count(*) as total')->groupBy('status')->orderBy('status')->pluck('total', 'status')->map(fn ($total) => (int) $total)->all(),
         );
     }
@@ -156,6 +158,35 @@ class DemoSeederTest extends TestCase
             SQL)->n;
         $this->assertSame(0, $overfull);
         $this->assertGreaterThan(0, DB::table('odps')->where('total_ports', 2)->count());
+    }
+
+    /**
+     * Portal demo: accounts with DEMO_PASSWORD, this month's invoices, and
+     * SV-00006 isolated for an overdue invoice that the portal can pay.
+     */
+    public function test_portal_accounts_invoices_and_one_isolation_for_an_overdue_invoice(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-04 10:00', 'Asia/Jakarta'));
+        $this->seedDemo();
+
+        $this->assertSame(
+            DB::table('customers')->where('status', '!=', 'terminated')->count(),
+            DB::table('customer_accounts')->count(),
+        );
+        $account = DB::table('customer_accounts')->join('customers', 'customers.id', '=', 'customer_accounts.customer_id')->where('customers.code', 'CUST-00001')->first();
+        $this->assertTrue(Hash::check(self::PASSWORD, $account->password));
+
+        foreach (self::DOMAINS as $domain) {
+            $tenantId = $this->tenantId($domain);
+            $service = DB::table('internet_services')->where('tenant_id', $tenantId)->where('code', 'SV-00006')->first();
+            $this->assertSame('isolated', $service->status, $domain);
+
+            $isolation = DB::table('service_isolations')->where('internet_service_id', $service->id)->whereNull('restored_at')->sole();
+            $overdue = DB::table('invoices')->whereIn('id', json_decode($isolation->invoice_ids))->sole();
+            $this->assertSame(['unpaid', '2026-11-10'], [$overdue->status, $overdue->due_date]);
+
+            $this->assertGreaterThan(0, DB::table('invoices')->where('tenant_id', $tenantId)->where('period_month', 12)->where('status', 'unpaid')->count());
+        }
     }
 
     public function test_running_again_changes_nothing(): void

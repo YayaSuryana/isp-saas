@@ -7,10 +7,11 @@ use App\Modules\Device\Integrations\AcsDriver;
 use App\Modules\Device\Integrations\AcsTaskStatus;
 use App\Modules\Device\Models\AcsDevice;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use SensitiveParameter;
 
 /**
- * ONTs of one customer for the field screens (S4.7): list, live status
- * check, and reboot. Every check and reboot is in the audit trail. An ONT
+ * ONTs of one customer for the field screens (S4.7) and the customer
+ * portal: list, live status check, reboot, and Wi-Fi (portal only). Every check and reboot is in the audit trail. An ONT
  * that is not the customer's is a ModelNotFoundException, so a technician
  * cannot reach devices outside the ticket. Driver errors
  * (IntegrationException) reach the caller and nothing is recorded.
@@ -51,6 +52,7 @@ class CustomerOnts
         return new CustomerOnt(
             $device->id, $device->serial_number, $device->vendor, $device->product_class,
             $status->online, $status->lastInformAt ?? $device->last_inform_at, $status->uptimeSeconds, live: true,
+            macAddress: $device->mac_address, ssid: $status->ssid,
         );
     }
 
@@ -66,6 +68,21 @@ class CustomerOnts
         return $this->actions->reboot($device->id)->status === AcsTaskStatus::Done;
     }
 
+    /**
+     * New SSID and Wi-Fi password (customer portal). The password is never
+     * stored or recorded.
+     *
+     * @return bool true when applied now, false when queued until the ONT is back
+     *
+     * @throws ModelNotFoundException
+     */
+    public function setWifi(int $customerId, int $acsDeviceId, string $ssid, #[SensitiveParameter] string $password): bool
+    {
+        $device = $this->deviceOf($customerId, $acsDeviceId);
+
+        return $this->actions->setWifi($device->id, $ssid, $password)->status === AcsTaskStatus::Done;
+    }
+
     private function deviceOf(int $customerId, int $acsDeviceId): AcsDevice
     {
         return AcsDevice::query()->where('customer_id', $customerId)->findOrFail($acsDeviceId);
@@ -73,6 +90,6 @@ class CustomerOnts
 
     private function fromStored(AcsDevice $device): CustomerOnt
     {
-        return new CustomerOnt($device->id, $device->serial_number, $device->vendor, $device->product_class, $device->isOnline(), $device->last_inform_at);
+        return new CustomerOnt($device->id, $device->serial_number, $device->vendor, $device->product_class, $device->isOnline(), $device->last_inform_at, macAddress: $device->mac_address);
     }
 }
