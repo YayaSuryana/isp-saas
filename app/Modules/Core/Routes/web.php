@@ -20,7 +20,7 @@ Route::pattern('user', '[0-9]+');
 Route::pattern('setting', '[0-9]+');
 Route::pattern('alert', '[0-9]+');
 
-Route::middleware('guest')->group(function () {
+Route::middleware('guest:web,customer')->group(function () {
     Route::view('login', 'core::auth.login')->name('login');
     Route::view('teknisi/login', 'core::auth.teknisi-login')->name('teknisi.login');
     Route::post('login', [SessionController::class, 'store'])->name('login.store');

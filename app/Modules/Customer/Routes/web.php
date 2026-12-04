@@ -2,6 +2,9 @@
 
 use App\Modules\Customer\Http\Controllers\CustomerController;
 use App\Modules\Customer\Http\Controllers\InternetServiceController;
+use App\Modules\Customer\Http\Controllers\Portal\AccountController;
+use App\Modules\Customer\Http\Controllers\Portal\HomeController;
+use App\Modules\Customer\Http\Controllers\Portal\PasswordResetController;
 use Illuminate\Support\Facades\Route;
 
 // Numeric ids only: anything else is a 404, not a database error.
@@ -32,4 +35,22 @@ Route::middleware('auth')->prefix('customers')->name('customers.')->group(functi
         Route::patch('{internetService}/isolate', 'isolate')->middleware('permission:billing.isolate')->name('isolate');
         Route::patch('{internetService}/restore', 'restore')->middleware('permission:billing.isolate')->name('restore');
     });
+});
+
+/*
+ * Customer portal (decision PRT-A). Login is the shared /login; other
+ * modules add their portal screens under the same middleware.
+ */
+Route::middleware('guest:web,customer')->group(function () {
+    Route::get('lupa-kata-sandi', [PasswordResetController::class, 'create'])->name('portal.password.request');
+    Route::post('lupa-kata-sandi', [PasswordResetController::class, 'store'])->middleware('throttle:6,1')->name('portal.password.email');
+    Route::get('atur-kata-sandi/{account}/{token}', [PasswordResetController::class, 'edit'])->whereNumber('account')->name('portal.password.reset');
+    Route::post('atur-kata-sandi/{account}/{token}', [PasswordResetController::class, 'update'])->whereNumber('account')->middleware('throttle:6,1')->name('portal.password.reset.update');
+});
+
+Route::middleware(['auth:customer', 'portal'])->prefix('portal')->name('portal.')->group(function () {
+    Route::get('/', HomeController::class)->name('home');
+    Route::get('akun', [AccountController::class, 'show'])->name('account');
+    Route::put('akun/kata-sandi', [AccountController::class, 'updatePassword'])->middleware('throttle:6,1')->name('account.password');
+    Route::post('keluar', [AccountController::class, 'logout'])->name('logout');
 });

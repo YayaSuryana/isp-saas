@@ -5,6 +5,7 @@ use App\Modules\Helpdesk\Http\Controllers\Field\FieldReportController;
 use App\Modules\Helpdesk\Http\Controllers\Field\FieldTicketController;
 use App\Modules\Helpdesk\Http\Controllers\Field\TaskboardController;
 use App\Modules\Helpdesk\Http\Controllers\GamasController;
+use App\Modules\Helpdesk\Http\Controllers\Portal\TicketController as PortalTicketController;
 use App\Modules\Helpdesk\Http\Controllers\TicketController;
 use App\Modules\Helpdesk\Models\Gamas;
 use Illuminate\Support\Facades\Route;
@@ -56,4 +57,13 @@ Route::middleware(['auth', 'field', 'permission:helpdesk.view'])->prefix('teknis
     Route::post('tiket/{code}/tindakan', [FieldReportController::class, 'store'])->middleware('permission:helpdesk.update')->name('reports.store');
     Route::post('tiket/{code}/ont/{ont}/status', [FieldDeviceController::class, 'status'])->middleware('permission:device.view')->name('onts.status');
     Route::post('tiket/{code}/ont/{ont}/reboot', [FieldDeviceController::class, 'reboot'])->middleware('permission:device.ont.reboot')->name('onts.reboot');
+});
+
+// Customer portal: Bantuan (decision PRT-G). Tickets are looked up within the logged-in customer.
+Route::middleware(['auth:customer', 'portal'])->prefix('portal/bantuan')->name('portal.tickets.')->controller(PortalTicketController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::get('baru', 'create')->name('create');
+    Route::post('/', 'store')->middleware('throttle:10,1')->name('store');
+    Route::get('{code}', 'show')->where('code', 'TIK-[0-9]+')->name('show');
+    Route::post('{code}/balas', 'reply')->where('code', 'TIK-[0-9]+')->middleware('throttle:20,1')->name('reply');
 });

@@ -2024,6 +2024,19 @@ label {
     color: var(--isp-text-muted);
 }
 
+/* Link under the login form (customer password reset). */
+.isp-auth__aside {
+    margin: 1.5rem 0 0;
+    font-size: 0.875rem;
+    text-align: center;
+}
+
+.isp-auth__aside a {
+    display: inline-block;
+    padding: 0.625rem 0;
+    font-weight: 600;
+}
+
 @media (max-width: 575.98px) {
     .isp-page-header__title {
         font-size: 1.5rem;

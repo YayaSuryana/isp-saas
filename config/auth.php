@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Core\Models\User;
+use App\Modules\Customer\Models\CustomerAccount;
 
 return [
 
@@ -42,6 +43,12 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // Customer portal (docs/rbac.md, Akses Portal Pelanggan).
+        'customer' => [
+            'driver' => 'session',
+            'provider' => 'customers',
+        ],
     ],
 
     /*
@@ -65,6 +72,11 @@ return [
         'users' => [
             'driver' => 'tenant-eloquent',
             'model' => env('AUTH_MODEL', User::class),
+        ],
+
+        'customers' => [
+            'driver' => 'tenant-eloquent',
+            'model' => CustomerAccount::class,
         ],
 
         // 'users' => [

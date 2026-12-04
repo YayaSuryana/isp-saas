@@ -22,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->api(append: SetTenantContext::class);
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: SetTenantContext::class);
         $middleware->redirectGuestsTo(fn (Request $request): string => $request->is('teknisi', 'teknisi/*') ? route('teknisi.login') : route('login'));
-        $middleware->redirectUsersTo(fn (Request $request): string => SessionController::home($request->user()));
+        $middleware->redirectUsersTo(fn (Request $request): string => SessionController::home($request->user() ?? $request->user('customer')));
         $middleware->alias([
             'permission' => PermissionMiddleware::class,
             'role' => RoleMiddleware::class,

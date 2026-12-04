@@ -55,7 +55,7 @@ class FieldTicketController
             'location' => $locations->of($ticket->customer_id),
             'odp' => $locations->fieldOdp($ticket->customer_id),
             'replies' => $replies,
-            'authors' => $users->authorNames(array_values(array_unique($replies->pluck('user_id')->all()))),
+            'authors' => $users->authorNames(array_values(array_unique(array_filter($replies->pluck('user_id')->all())))),
             'category' => $tickets->categories()[$ticket->category_id] ?? null,
             'branch' => $places->branches()[$ticket->branch_id] ?? null,
             'packages' => $packages->names(array_column($services, 'packageId')),

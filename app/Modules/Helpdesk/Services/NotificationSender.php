@@ -2,6 +2,7 @@
 
 namespace App\Modules\Helpdesk\Services;
 
+use App\Modules\Helpdesk\Integrations\MessageChannel;
 use App\Modules\Helpdesk\Integrations\MessageDriver;
 use App\Modules\Helpdesk\Integrations\OutgoingMessage;
 use App\Modules\Helpdesk\Models\NotificationLog;
@@ -35,9 +36,30 @@ class NotificationSender
      *
      * @throws IntegrationException when the provider fails (recorded as failed)
      */
-    public function sendWhatsApp(int $tenantId, string $key, string $template, string $phone, string $body, ?int $customerId = null, ?int $invoiceId = null): bool
+    public function sendWhatsApp(int $tenantId, string $key, string $template, string $phone, string $body, ?int $customerId = null, ?int $invoiceId = null, ?string $loggedBody = null): bool
     {
-        return $this->tenantContext->run($tenantId, function () use ($key, $template, $phone, $body, $customerId, $invoiceId): bool {
+        return $this->deliver($tenantId, $key, $template, MessageChannel::WhatsApp, fn (): OutgoingMessage => OutgoingMessage::whatsApp($phone, $body), $phone, $loggedBody ?? $body, $customerId, $invoiceId);
+    }
+
+    /**
+     * Same as sendWhatsApp, by email.
+     *
+     * @throws IntegrationException when the provider fails (recorded as failed)
+     */
+    public function sendEmail(int $tenantId, string $key, string $template, string $address, string $subject, string $body, ?int $customerId = null, ?string $loggedBody = null): bool
+    {
+        return $this->deliver($tenantId, $key, $template, MessageChannel::Email, fn (): OutgoingMessage => OutgoingMessage::email($address, $subject, $body), $address, $loggedBody ?? $body, $customerId, null);
+    }
+
+    /**
+     * $loggedBody is what notification_logs keeps; it differs from the sent
+     * body when the message carries a secret, such as a reset link.
+     *
+     * @param  callable(): OutgoingMessage  $message
+     */
+    private function deliver(int $tenantId, string $key, string $template, MessageChannel $channel, callable $message, string $recipient, string $loggedBody, ?int $customerId, ?int $invoiceId): bool
+    {
+        return $this->tenantContext->run($tenantId, function () use ($key, $template, $channel, $message, $recipient, $loggedBody, $customerId, $invoiceId): bool {
             $log = NotificationLog::query()->where('dedup_key', $key)->first();
 
             if ($log?->status === self::SENT) {
@@ -45,12 +67,12 @@ class NotificationSender
             }
 
             $log ??= NotificationLog::query()->create([
-                'customer_id' => $customerId, 'invoice_id' => $invoiceId, 'dedup_key' => $key, 'channel' => 'whatsapp', 'template' => $template,
-                'payload' => ['key' => $key, 'recipient' => $phone, 'body' => $body], 'status' => self::PENDING, 'attempts' => 0,
+                'customer_id' => $customerId, 'invoice_id' => $invoiceId, 'dedup_key' => $key, 'channel' => $channel->value, 'template' => $template,
+                'payload' => ['key' => $key, 'recipient' => $recipient, 'body' => $loggedBody], 'status' => self::PENDING, 'attempts' => 0,
             ]);
 
             try {
-                $receipt = $this->driver->send(OutgoingMessage::whatsApp($phone, $body));
+                $receipt = $this->driver->send($message());
             } catch (IntegrationException $exception) {
                 $log->update(['status' => self::FAILED, 'attempts' => $log->attempts + 1, 'error' => $exception->getMessage()]);
 

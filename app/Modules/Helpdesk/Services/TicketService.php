@@ -90,6 +90,21 @@ class TicketService
     }
 
     /**
+     * A reply from the customer in the portal (decision PRT-G): never
+     * internal. The caller refuses replies to resolved tickets.
+     */
+    public function replyAsCustomer(Ticket $ticket, int $customerId, string $message): TicketReply
+    {
+        $reply = TicketReply::query()->create([
+            'tenant_id' => $ticket->tenant_id, 'ticket_id' => $ticket->id, 'customer_id' => $customerId,
+            'message' => $message, 'is_internal' => false,
+        ]);
+        $this->audit->created($reply);
+
+        return $reply;
+    }
+
+    /**
      * Closes the open tickets linked to a recovered GAMAS, with a reply the
      * customer may see (decision GMS-C).
      *

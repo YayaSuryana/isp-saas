@@ -44,7 +44,7 @@ class SessionLoginTest extends TestCase
 
         $this->postJson(route('login'), ['email' => $user->email, 'password' => 'password'])
             ->assertUnprocessable()
-            ->assertJsonPath('errors.email.0', 'Email atau password salah.');
+            ->assertJsonPath('errors.email.0', 'Email, ID pelanggan, atau password salah.');
 
         $this->assertGuest();
         $this->assertNull(app(TenantContext::class)->run($user->tenant_id, fn () => $user->fresh()->last_login_at));

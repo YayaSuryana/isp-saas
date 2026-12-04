@@ -56,7 +56,10 @@
                         @foreach ($replies as $reply)
                             <li @class(['isp-thread__item', 'isp-thread__item--internal' => $reply->is_internal])>
                                 <div class="isp-thread__meta">
-                                    <strong>{{ $users[$reply->user_id]['name'] ?? 'Pengguna' }}</strong>
+                                    <strong>{{ $reply->customer_id ? ($customer['name'] ?? 'Pelanggan') : ($users[$reply->user_id]['name'] ?? 'Pengguna') }}</strong>
+                                    @if ($reply->customer_id)
+                                        <x-isp.badge status="info">Pelanggan, lewat portal</x-isp.badge>
+                                    @endif
                                     @if ($reply->is_internal)
                                         <x-isp.badge status="warning"><x-isp.icon name="lock" />Catatan internal</x-isp.badge>
                                     @endif

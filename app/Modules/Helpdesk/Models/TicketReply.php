@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['tenant_id', 'ticket_id', 'user_id', 'message', 'is_internal', 'submission_key'])]
+#[Fillable(['tenant_id', 'ticket_id', 'user_id', 'customer_id', 'message', 'is_internal', 'submission_key'])]
 #[UseFactory(TicketReplyFactory::class)]
 class TicketReply extends Model
 {

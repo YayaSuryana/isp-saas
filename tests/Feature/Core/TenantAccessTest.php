@@ -58,7 +58,7 @@ class TenantAccessTest extends CoreScreenTestCase
         $this->tenant->update(['is_active' => false]);
 
         $this->from(route('login'))->post(route('login.store'), ['email' => $user->email, 'password' => 'salah'])
-            ->assertSessionHasErrors(['email' => 'Email atau password salah.']);
+            ->assertSessionHasErrors(['email' => 'Email, ID pelanggan, atau password salah.']);
     }
 
     public function test_running_session_ends_when_tenant_is_deactivated(): void

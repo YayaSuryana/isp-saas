@@ -11,10 +11,10 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Session login for the web panel. The forms are core::auth.login (GET
- * /login) and core::auth.teknisi-login (GET /teknisi/login); both post here.
- * A technician lands on the taskboard (S4.7), everyone else on the
- * dashboard.
+ * Session login for the web panel and the customer portal. The forms are
+ * core::auth.login (GET /login) and core::auth.teknisi-login (GET
+ * /teknisi/login); both post here. A technician lands on the taskboard
+ * (S4.7), a customer on the portal (PRT-A), everyone else on the dashboard.
  */
 class SessionController
 {
@@ -27,11 +27,17 @@ class SessionController
             return response()->noContent();
         }
 
-        $home = self::home($request->user());
+        $home = self::home($request->user() ?? $request->user('customer'));
 
-        // A technician only goes back to a page of the field screens; an
-        // admin page remembered before login (e.g. /dashboard) is dropped.
-        if ($home === route('teknisi.index') && ! str_starts_with((string) $request->session()->get('url.intended'), route('teknisi.index'))) {
+        // Technicians and customers only go back to a page of their own
+        // screens; staff never land on a portal page remembered before login.
+        $intended = (string) $request->session()->get('url.intended');
+        $ownArea = match ($home) {
+            route('teknisi.index'), route('portal.home') => str_starts_with($intended, $home),
+            default => ! str_starts_with($intended, route('portal.home')),
+        };
+
+        if (! $ownArea) {
             $request->session()->forget('url.intended');
         }
 
@@ -40,6 +46,10 @@ class SessionController
 
     public static function home(?Authenticatable $user): string
     {
+        if ($user !== null && $user === Auth::guard('customer')->user()) {
+            return route('portal.home');
+        }
+
         return $user !== null && app(UserDirectory::class)->isTechnician($user) ? route('teknisi.index') : route('dashboard');
     }
 

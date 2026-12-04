@@ -1,0 +1,150 @@
+/*
+ * Customer portal (decision PRT-A), on top of the mobile shell in
+ * isp-teknisi.css (app bar, bottom navigation, cards, buttons, badges,
+ * forms, dialog). Content follows docs/ui/customer-*.png; colours and shapes
+ * follow docs/ui/design-tokens.md.
+ *
+ * Focal point: the dark service card on the home screen (the screenshot's
+ * navy card, here --isp-text). Accent: the orange pay button.
+ */
+
+.isp-skip {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 30;
+    padding: 0.5rem 1rem;
+    font-weight: 700;
+    background-color: var(--isp-surface);
+    border-radius: var(--isp-radius-sm);
+    transform: translateY(-200%);
+}
+
+.isp-skip:focus { transform: none; }
+.isp-field__main:focus { outline: none; }
+
+.isp-prewrap { white-space: pre-line; overflow-wrap: anywhere; }
+
+.isp-btn--block { display: flex; width: 100%; }
+.isp-btn--small { min-height: 2.75rem; padding: 0.375rem 0.875rem; font-size: 0.8125rem; }
+.isp-actions form { display: flex; }
+.isp-actions form.isp-btn--grow { flex: 1; min-width: 0; }
+.isp-actions form.isp-btn--grow .isp-btn { width: 100%; }
+
+.isp-alert--warning { color: var(--isp-warning-text); background-color: var(--isp-warning-bg); }
+
+/* Beranda: kartu layanan (titik fokus) */
+.isp-portal-service {
+    margin-bottom: 0.75rem;
+    padding: 1.25rem;
+    color: #fff;
+    background-color: var(--isp-text);
+    border-radius: var(--isp-radius-lg);
+}
+
+.isp-portal-service__top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+/* Badge stays light on the dark card: its own text colour keeps 4.5:1. */
+.isp-portal-service__code { font-size: 0.8125rem; font-weight: 600; color: #c9ced6; }
+.isp-portal-service__package { margin: 1rem 0 0.25rem; font-size: 1.5rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.isp-portal-service__meta { margin: 0; font-size: 0.875rem; color: #c9ced6; }
+
+/* Tagihan */
+.isp-portal-amount { margin: 0.5rem 0 0.25rem; font-size: 2rem; font-weight: 700; line-height: 1.1; }
+.isp-portal-bill .isp-portal-amount { color: var(--isp-text); }
+.isp-portal-clear { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0 0; font-weight: 600; color: var(--isp-success-text); }
+
+.isp-portal-invoice--late { border-left: 4px solid var(--isp-danger); }
+
+.isp-portal-money { margin: 1rem 0 0; }
+.isp-portal-money > div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.375rem 0; font-size: 0.9375rem; }
+.isp-portal-money dt { font-weight: 500; color: var(--isp-text-muted); }
+.isp-portal-money dd { margin: 0; font-weight: 600; text-align: right; }
+.isp-portal-money__total { margin-top: 0.25rem; padding-top: 0.625rem !important; border-top: 1px solid var(--isp-border-medium); }
+.isp-portal-money__total dt,
+.isp-portal-money__total dd { font-weight: 700; color: var(--isp-text); }
+
+.isp-portal-pay { margin-top: 1rem; }
+
+/* Baris daftar (tagihan lama, riwayat bayar, riwayat tiket) */
+.isp-portal-rows { margin: 0 0 0.75rem; padding: 0; list-style: none; }
+.isp-portal-rows li + li { border-top: 1px solid var(--isp-border-medium); }
+.isp-portal-rows li > a,
+.isp-portal-rows li > div { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 3.5rem; padding: 0.75rem 0; }
+.isp-body .isp-portal-rows li > a { color: var(--isp-text); text-decoration: none; }
+.isp-body .isp-portal-rows li > a:hover strong { text-decoration: underline; }
+.isp-portal-rows li:first-child > * { padding-top: 0; }
+.isp-portal-rows li:last-child > * { padding-bottom: 0; }
+.isp-portal-rows strong { display: block; font-size: 0.9375rem; }
+.isp-portal-rows small { display: block; margin-top: 0.125rem; font-size: 0.8125rem; color: var(--isp-text-muted); }
+.isp-portal-rows span { min-width: 0; }
+.isp-portal-rows__end { display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; flex-shrink: 0; font-weight: 700; }
+
+/* Akses cepat */
+.isp-portal-shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.isp-body .isp-portal-shortcuts a {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+    min-height: 5.5rem;
+    padding: 1rem;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: var(--isp-text);
+    text-decoration: none;
+    background-color: var(--isp-surface);
+    border: 1px solid var(--isp-border-medium);
+    border-radius: var(--isp-radius-lg);
+}
+
+.isp-body .isp-portal-shortcuts a:hover { border-color: var(--isp-primary); }
+.isp-portal-shortcuts .isp-icon { font-size: 1.5rem; color: var(--isp-primary-strong); }
+
+/* Daftar data (profil, perangkat) */
+.isp-portal-list { margin: 0.75rem 0 0; }
+.isp-portal-list > div { padding: 0.625rem 0; border-top: 1px solid var(--isp-border-medium); }
+.isp-portal-list dt { font-size: 0.8125rem; font-weight: 600; color: var(--isp-text-muted); }
+.isp-portal-list dd { margin: 0.125rem 0 0; font-weight: 600; overflow-wrap: anywhere; }
+
+.isp-body a.isp-portal-link { display: flex; align-items: center; gap: 0.75rem; color: var(--isp-text); text-decoration: none; }
+.isp-body a.isp-portal-link:hover { border-color: var(--isp-primary); }
+.isp-portal-link > .isp-icon:first-child { font-size: 1.5rem; color: var(--isp-primary-strong); }
+.isp-portal-link span { flex: 1; min-width: 0; }
+.isp-portal-link strong { display: block; }
+.isp-portal-link small { display: block; font-size: 0.8125rem; color: var(--isp-text-muted); }
+
+.isp-portal-logout { margin-top: 0.5rem; }
+
+/* Perangkat */
+.isp-portal-disclosure { margin-top: 1rem; border-top: 1px solid var(--isp-border-medium); }
+.isp-portal-disclosure summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding-top: 0.75rem;
+    font-weight: 700;
+    color: var(--isp-primary-strong);
+    cursor: pointer;
+}
+
+.isp-portal-disclosure summary:hover { color: var(--isp-primary-strong-hover); }
+.isp-portal-disclosure form { margin-top: 0.75rem; }
+
+/* Bantuan */
+.isp-body a.isp-portal-ticket { display: block; color: var(--isp-text); text-decoration: none; }
+.isp-body a.isp-portal-ticket:hover { border-color: var(--isp-primary); }
+.isp-portal-ticket__subject { display: block; margin: 0.5rem 0 0.25rem; font-size: 1rem; overflow-wrap: anywhere; }
+.isp-portal-ticket small { font-size: 0.8125rem; color: var(--isp-text-muted); }
+
+.isp-portal-tips ul { margin: 0.5rem 0 0; padding-left: 1.25rem; font-size: 0.875rem; }
+.isp-portal-tips li + li { margin-top: 0.375rem; }
+
+.isp-portal-field { display: flex; gap: 0.5rem; margin: 0.75rem 0 0; padding: 0.625rem 0.75rem; font-size: 0.875rem; color: var(--isp-info-text); background-color: var(--isp-info-bg); border-radius: var(--isp-radius); }
+.isp-portal-field .isp-icon { margin-top: 0.125rem; }
+
+.isp-msg--mine { margin: 0 -0.5rem; padding-right: 0.5rem; padding-left: 0.5rem; background-color: var(--isp-primary-soft); border-radius: var(--isp-radius-sm); }
+.isp-portal-reply { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--isp-border-medium); }
+
+.isp-btn--primary + .isp-section-title,
+.isp-btn--block + .isp-section-title { margin-top: 1.5rem; }

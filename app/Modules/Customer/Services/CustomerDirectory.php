@@ -145,13 +145,13 @@ class CustomerDirectory
     /**
      * Contact of one visible customer, for receipts.
      *
-     * @return array{name: string, code: string, phone: ?string}|null
+     * @return array{name: string, code: string, phone: ?string, email: ?string}|null
      */
     public function contact(int $customerId): ?array
     {
-        $customer = Customer::query()->find($customerId, ['id', 'name', 'code', 'phone']);
+        $customer = Customer::query()->find($customerId, ['id', 'name', 'code', 'phone', 'email']);
 
-        return $customer === null ? null : ['name' => $customer->name, 'code' => $customer->code, 'phone' => $customer->phone];
+        return $customer === null ? null : ['name' => $customer->name, 'code' => $customer->code, 'phone' => $customer->phone, 'email' => $customer->email];
     }
 
     /**

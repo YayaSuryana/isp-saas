@@ -43,7 +43,8 @@ class PaymentWebhookTest extends PaymentTestCase
 
         $this->assertSame(1, DB::table('payments')->count());
         $payment = DB::table('payments')->first();
-        $this->assertSame(['fake', 'FAKE-000001', '133200.00', 'success', null], [$payment->gateway, $payment->reference_number, $payment->amount, $payment->status, $payment->received_by]);
+        $this->assertSame(['fake', '133200.00', 'success', null], [$payment->gateway, $payment->amount, $payment->status, $payment->received_by]);
+        $this->assertMatchesRegularExpression('/^FAKE-000001-[0-9A-F]{6}$/', $payment->reference_number);
         $this->assertSame('paid', $this->invoiceRow()->status);
         $this->assertNotNull($this->invoiceRow()->paid_at);
         $this->assertSame(0, DB::table('cash_transactions')->count(), 'Uang gateway masuk rekening settlement, bukan kas loket.');

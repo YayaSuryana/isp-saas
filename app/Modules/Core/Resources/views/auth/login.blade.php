@@ -5,15 +5,19 @@
             <span class="isp-sidebar__name">ISP Core</span>
         </div>
 
-        <h1 class="isp-auth__title">Masuk ke panel</h1>
-        <p class="isp-auth__lead">Gunakan email dan password akun Anda.</p>
+        <h1 class="isp-auth__title">Masuk</h1>
+        <p class="isp-auth__lead">Staf masuk dengan email. Pelanggan boleh memakai email atau ID pelanggan (CUST-…).</p>
+
+        @if (session('status'))
+            <div class="alert alert-success" role="status">{{ session('status') }}</div>
+        @endif
 
         <form method="POST" action="{{ route('login.store') }}" novalidate>
             @csrf
 
             <div class="form-group">
-                <label for="email">Email</label>
-                <input type="email" id="email" name="email" value="{{ old('email') }}"
+                <label for="email">Email atau ID pelanggan</label>
+                <input type="text" id="email" name="email" value="{{ old('email') }}" inputmode="email" autocapitalize="none" spellcheck="false"
                     @class(['form-control', 'is-invalid' => $errors->has('email')])
                     autocomplete="username" required autofocus
                     @error('email') aria-describedby="email-error" aria-invalid="true" @enderror>
@@ -40,5 +44,7 @@
 
             <button type="submit" class="btn btn-primary btn-block mt-4">Masuk</button>
         </form>
+
+        <p class="isp-auth__aside"><a href="{{ route('portal.password.request') }}">Pelanggan: lupa atau belum punya kata sandi?</a></p>
     </div>
 </x-layouts.guest>

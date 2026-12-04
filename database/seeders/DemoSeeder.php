@@ -4,6 +4,12 @@ namespace Database\Seeders;
 
 use App\Modules\Billing\Models\BillingPackage;
 use App\Modules\Billing\Models\CashAccount;
+use App\Modules\Billing\Models\Invoice;
+use App\Modules\Billing\Services\BillingService;
+use App\Modules\Billing\Services\BillingSettings;
+use App\Modules\Billing\Services\InvoiceStatus;
+use App\Modules\Billing\Services\IsolirService;
+use App\Modules\Billing\Support\Rupiah;
 use App\Modules\Core\Models\Area;
 use App\Modules\Core\Models\Branch;
 use App\Modules\Core\Models\Tenant;
@@ -11,6 +17,7 @@ use App\Modules\Core\Models\User;
 use App\Modules\Core\Rbac\SystemRole;
 use App\Modules\Core\Services\RbacProvisioner;
 use App\Modules\Customer\Models\Customer;
+use App\Modules\Customer\Models\CustomerAccount;
 use App\Modules\Customer\Models\InternetService;
 use App\Modules\Gis\Models\CustomerMap;
 use App\Modules\Gis\Models\Odc;
@@ -22,6 +29,7 @@ use App\Modules\Wallet\Models\ResellerWallet;
 use App\Modules\Wallet\Services\VoucherBatchService;
 use App\Modules\Wallet\Services\WalletService;
 use App\Shared\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
 use Faker\Factory as FakerFactory;
 use Faker\Generator;
 use Illuminate\Database\Seeder;
@@ -93,6 +101,12 @@ class DemoSeeder extends Seeder
      * Customer status per position in a branch, repeated (decision DEMO-A).
      * Out of every 10 customers: 7 active, 1 pending, 1 isolated, 1 terminated.
      */
+    /**
+     * Active service that the portal demo isolates for an overdue invoice
+     * (the 6th customer of each tenant).
+     */
+    private const PORTAL_ISOLATED_SERVICE = 'SV-00006';
+
     private const STATUS_CYCLE = ['active', 'active', 'pending', 'active', 'isolated', 'active', 'active', 'terminated', 'active', 'active'];
 
     /**
@@ -279,6 +293,7 @@ class DemoSeeder extends Seeder
         }
 
         $this->seedWallets($tenant, $definition, $users, $mainRouter);
+        $this->seedPortal($tenant, $password);
     }
 
     /**
@@ -299,6 +314,11 @@ class DemoSeeder extends Seeder
             if (! Odc::query()->exists()) {
                 $this->seedNetworkMap($tenant);
                 $this->command?->info("Tenant {$definition['name']} dilengkapi: ODC, ODP, dan lokasi pelanggan.");
+            }
+
+            if (! CustomerAccount::query()->exists()) {
+                $this->seedPortal($tenant, (string) config('demo.password'));
+                $this->command?->info("Tenant {$definition['name']} dilengkapi: akun portal pelanggan dan tagihan demo.");
             }
 
             if (HotspotProfile::query()->exists()) {
@@ -327,6 +347,65 @@ class DemoSeeder extends Seeder
             DB::transaction(fn () => $this->seedWallets($tenant, $definition, $users, Router::query()->orderBy('id')->firstOrFail()));
             $this->command?->info("Tenant {$definition['name']} dilengkapi: profil hotspot, wallet reseller, voucher.");
         });
+    }
+
+    /**
+     * Customer portal demo (session Portal Pelanggan): a portal account with
+     * DEMO_PASSWORD for every customer that is not terminated, this month's
+     * invoices through BillingService, and one customer isolated by
+     * IsolirService for an overdue invoice of last month, so paying it in the
+     * portal opens the service again. ONTs come from acs:sync, ticket
+     * categories are created on first use.
+     */
+    private function seedPortal(Tenant $tenant, string $password): void
+    {
+        $now = CarbonImmutable::now();
+
+        Customer::query()->where('status', '!=', 'terminated')->orderBy('id')->each(
+            fn (Customer $customer) => CustomerAccount::query()->firstOrCreate(
+                ['customer_id' => $customer->id],
+                ['tenant_id' => $tenant->id, 'password' => $password],
+            ),
+        );
+
+        app(BillingService::class)->generateInvoices($tenant->id, $now);
+
+        $service = InternetService::query()->where('code', self::PORTAL_ISOLATED_SERVICE)->where('status', 'active')->first();
+
+        if ($service === null) {
+            return;
+        }
+
+        $settings = BillingSettings::forTenant($tenant->id);
+        $periodStart = $now->setTimezone($settings->timezone)->startOfMonth()->subMonthNoOverflow();
+
+        if (! Invoice::query()->where('internet_service_id', $service->id)->where('period_year', $periodStart->year)->where('period_month', $periodStart->month)->exists()) {
+            $package = BillingPackage::query()->findOrFail($service->billing_package_id);
+            $subtotal = Rupiah::of((string) $package->getRawOriginal('price'));
+            $tax = Rupiah::percentRoundedDown($subtotal, Rupiah::of((string) ($package->getRawOriginal('tax_percentage') ?? '0')));
+            $prefix = 'INV-'.$periodStart->format('Ym').'-';
+            $last = Invoice::withTrashed()->where('invoice_number', 'like', $prefix.'%')->max('invoice_number');
+
+            Invoice::query()->create([
+                'tenant_id' => $tenant->id,
+                'customer_id' => $service->customer_id,
+                'internet_service_id' => $service->id,
+                'invoice_number' => $prefix.sprintf('%05d', $last === null ? 1 : (int) substr($last, -5) + 1),
+                'period_month' => $periodStart->month,
+                'period_year' => $periodStart->year,
+                'period_start' => $periodStart->toDateString(),
+                'period_end' => $periodStart->endOfMonth()->toDateString(),
+                'subtotal' => $subtotal,
+                'tax' => $tax,
+                'discount' => '0.00',
+                'penalty' => '0.00',
+                'total' => BillingService::total($subtotal, $tax, '0.00', '0.00'),
+                'status' => InvoiceStatus::Unpaid->value,
+                'due_date' => $periodStart->setDay(min($settings->dueDay, $periodStart->daysInMonth))->toDateString(),
+            ]);
+        }
+
+        app(IsolirService::class)->isolate($tenant->id, $service->id, $now);
     }
 
     /**
