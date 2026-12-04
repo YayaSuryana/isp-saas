@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Core\Http\Controllers\Auth\SessionController;
 use App\Shared\Tenancy\SetTenantContext;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -20,6 +21,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: SetTenantContext::class);
         $middleware->api(append: SetTenantContext::class);
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: SetTenantContext::class);
+        $middleware->redirectGuestsTo(fn (Request $request): string => $request->is('teknisi', 'teknisi/*') ? route('teknisi.login') : route('login'));
+        $middleware->redirectUsersTo(fn (Request $request): string => SessionController::home($request->user()));
         $middleware->alias([
             'permission' => PermissionMiddleware::class,
             'role' => RoleMiddleware::class,

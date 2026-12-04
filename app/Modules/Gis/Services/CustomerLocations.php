@@ -78,6 +78,83 @@ class CustomerLocations
         });
     }
 
+    /**
+     * ODP of each customer among the ids that has one (field taskboard).
+     *
+     * @param  list<int>  $customerIds
+     * @return array<int, array{code: string, name: ?string}> customer id => ODP
+     */
+    public function odpsOf(array $customerIds): array
+    {
+        if ($customerIds === []) {
+            return [];
+        }
+
+        return DB::table('customer_maps')
+            ->join('odps', 'odps.id', '=', 'customer_maps.odp_id')
+            ->where('customer_maps.tenant_id', $this->tenantContext->id())
+            ->whereIn('customer_maps.customer_id', array_values(array_unique($customerIds)))
+            ->get(['customer_maps.customer_id', 'odps.code', 'odps.name'])
+            ->mapWithKeys(fn (object $row): array => [(int) $row->customer_id => ['code' => $row->code, 'name' => $row->name]])
+            ->all();
+    }
+
+    /**
+     * Straight-line distances in metres (WGS 84 ellipsoid, decision GIS-C)
+     * from a point, e.g. the technician's phone (S4.7), to the customer and
+     * to an ODP. The point is not stored. Null when the customer has no
+     * location.
+     *
+     * @return array{customer: float, odp: ?float}|null
+     */
+    public function distancesFrom(int $customerId, float $latitude, float $longitude, ?int $odpId): ?array
+    {
+        $row = DB::table('customer_maps')
+            ->leftJoin('odps', fn ($join) => $join->where('odps.id', $odpId)->where('odps.tenant_id', $this->tenantContext->id()))
+            ->where('customer_maps.tenant_id', $this->tenantContext->id())
+            ->where('customer_maps.customer_id', $customerId)
+            ->selectRaw('ST_Distance(customer_maps.location, ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography) as to_customer', [$longitude, $latitude])
+            ->selectRaw('ST_Distance(odps.location, ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography) as to_odp', [$longitude, $latitude])
+            ->first();
+
+        return $row === null ? null : [
+            'customer' => round((float) $row->to_customer, 1),
+            'odp' => $row->to_odp === null ? null : round((float) $row->to_odp, 1),
+        ];
+    }
+
+    /**
+     * The ODP to show a technician: the customer's own, or else the nearest
+     * one with a free port around the customer (decision GIS-C radius).
+     *
+     * @return array{id: int, code: string, name: ?string, distance: ?float, own: bool, latitude: float, longitude: float}|null
+     */
+    public function fieldOdp(int $customerId): ?array
+    {
+        $location = $this->of($customerId);
+
+        if ($location === null) {
+            return null;
+        }
+
+        if ($location['odpId'] !== null) {
+            $odp = DB::table('odps')->where('tenant_id', $this->tenantContext->id())->where('id', $location['odpId'])
+                ->selectRaw('name, ST_Y(location::geometry) as lat, ST_X(location::geometry) as lng')->first();
+
+            return $odp === null ? null : [
+                'id' => $location['odpId'], 'code' => (string) $location['odpCode'], 'name' => $odp->name,
+                'distance' => $location['distance'], 'own' => true, 'latitude' => (float) $odp->lat, 'longitude' => (float) $odp->lng,
+            ];
+        }
+
+        $nearest = $this->search->nearest($location['latitude'], $location['longitude'], limit: 1)[0] ?? null;
+
+        return $nearest === null ? null : [
+            'id' => $nearest->id, 'code' => $nearest->code, 'name' => $nearest->name,
+            'distance' => $nearest->distance, 'own' => false, 'latitude' => $nearest->latitude, 'longitude' => $nearest->longitude,
+        ];
+    }
+
     public function clear(int $customerId): void
     {
         $map = CustomerMap::query()->where('customer_id', $customerId)->first();

@@ -60,6 +60,7 @@ Semua perintah dijalankan di container app.
 - Pengingat tagihan: `docker compose exec app php artisan billing:remind` (terjadwal tiap 15 menit, sekali sehari setelah `billing.reminder_time`; `--force` jalankan ulang). Siaran WhatsApp (GAMAS, pengingat) dikirim bertahap oleh worker; `helpdesk:broadcasts-resume` (tiap menit) melanjutkan yang tertunda
 - Ekspor (Excel/CSV/PDF) berjalan di worker; berkas lama dihapus `docker compose exec app php artisan reporting:prune-exports` (terjadwal harian 02:30). Uji web saat ekspor 50.000 baris: `docker compose exec app php scripts/perf/web-during-export.php --email=keuangan@demo-nusantara.test` (docs/performa.md)
 - Peta dan ODP terdekat: menu Network GIS (`/network-gis`); impor koordinat ODC/ODP dari CSV di `/network-gis/import`. Setelah mengubah `resources/js/gis.js` atau CSS jalankan `npm run build` di host
+- Antarmuka teknisi (ponsel): `/teknisi`, login di `/teknisi/login` (Teknisi; Superadmin untuk uji). Bundel sendiri `resources/css/teknisi.css` + `resources/js/teknisi.js`; setelah mengubahnya jalankan `npm run build` di host
 - Uji web saat siaran (PERF-2): `docker compose exec app php scripts/perf/web-during-broadcast.php --email=noc@demo-nusantara.test` (docs/performa.md)
 - GenieACS (MongoDB + GenieACS): nyalakan `docker compose --profile acs up -d`, matikan `docker compose --profile acs stop genieacs mongo`; sinkron perangkat `docker compose exec app php artisan acs:sync` (docs/integrasi.md bagian 8)
 - Jalankan tes: `docker compose exec app php artisan test`

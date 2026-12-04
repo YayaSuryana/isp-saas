@@ -99,7 +99,7 @@ class DashboardTest extends CoreScreenTestCase
         $this->customer($own, 'active');
         $this->customer($other, 'active');
         $this->customer($other, 'isolated');
-        $this->signIn($this->userWithRole(SystemRole::Teknisi, branch: $own));
+        $this->signIn($this->userWithRole(SystemRole::Noc, branch: $own));
 
         $html = $this->get(route('dashboard'))->assertOk()->assertDontSeeText('Cabang Tetangga')->getContent();
 

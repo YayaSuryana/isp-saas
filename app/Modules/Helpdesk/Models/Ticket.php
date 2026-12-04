@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['tenant_id', 'code', 'branch_id', 'customer_id', 'category_id', 'gamas_id', 'assigned_to', 'subject', 'description', 'priority', 'status', 'due_at', 'resolved_at'])]
+#[Fillable(['tenant_id', 'code', 'branch_id', 'customer_id', 'category_id', 'gamas_id', 'assigned_to', 'subject', 'description', 'priority', 'status', 'field_status', 'due_at', 'resolved_at'])]
 #[UseFactory(TicketFactory::class)]
 class Ticket extends Model
 {

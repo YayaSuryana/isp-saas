@@ -3,6 +3,7 @@
 namespace App\Modules\Core\Providers;
 
 use App\Modules\Core\Http\Middleware\EnsureTenantIsAccessible;
+use App\Modules\Core\Http\Middleware\KeepTechniciansInField;
 use App\Modules\Core\Listeners\RecordLastLogin;
 use App\Modules\Core\Listeners\ReportFailedJob;
 use App\Modules\Core\Models\Branch;
@@ -55,6 +56,7 @@ class CoreServiceProvider extends ModuleServiceProvider
 
         if ($kernel instanceof HttpKernel) {
             $kernel->appendMiddlewareToGroup('web', EnsureTenantIsAccessible::class);
+            $kernel->appendMiddlewareToGroup('web', KeepTechniciansInField::class);
         }
 
         Gate::policy(Tenant::class, TenantPolicy::class);

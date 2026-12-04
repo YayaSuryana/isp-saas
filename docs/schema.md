@@ -879,6 +879,7 @@ Notifikasi (pengingat tagihan, kwitansi, broadcast GAMAS) dijalankan lewat queue
 | description | text | |
 | priority | varchar(20) | |
 | status | varchar(20) | |
+| field_status [TAMBAHAN] | varchar(20), NULL | status lapangan teknisi (S4.7) |
 | due_at [TAMBAHAN] | timestamp, NULL | batas SLA |
 | gamas_id [TAMBAHAN] | bigint, NULL | FK → gamas.id |
 | resolved_at [TAMBAHAN] | timestamp, NULL | |
@@ -888,6 +889,7 @@ Notifikasi (pengingat tagihan, kwitansi, broadcast GAMAS) dijalankan lewat queue
 - Kode `TIK-00001` per tenant. `priority`: `critical`, `high`, `normal`; `status`: `open`, `in_progress`, `resolved` (TKT-A, TKT-C).
 - `due_at` = `created_at` + jam SLA prioritas (`helpdesk.sla_hours_*`), dihitung ulang saat prioritas berubah (TKT-B). Indeks `(tenant_id, status, due_at)`.
 - `gamas_id`: tiket bagian dari gangguan massal; selesai otomatis saat GAMAS pulih (GMS-C).
+- `field_status` (S4.7-A): `en_route` (Berangkat), `on_site` (Tiba), `working` (Mengerjakan), `done` (Selesai), diisi teknisi dari form lapangan. Tiga yang pertama membuat `status` = `in_progress`; `done` membuat `status` = `resolved` dan mengisi `resolved_at`.
 
 **ticket_replies**
 
@@ -899,7 +901,28 @@ Notifikasi (pengingat tagihan, kwitansi, broadcast GAMAS) dijalankan lewat queue
 | user_id | bigint | FK → users.id |
 | message | text | |
 | is_internal | boolean | |
+| submission_key [TAMBAHAN] | uuid, NULL | kunci form lapangan; unik `(tenant_id, submission_key)` |
 | created_at, updated_at | timestamp | |
+
+`submission_key` (S4.7-C): form lapangan yang terkirim dua kali (koneksi buruk) tercatat sekali.
+
+**ticket_attachments** [TAMBAHAN]
+
+| Kolom | Tipe | Kunci |
+|---|---|---|
+| id | bigint | PK |
+| tenant_id | bigint | FK → tenants.id |
+| ticket_id | bigint | FK → tickets.id |
+| ticket_reply_id | bigint, NULL | FK → ticket_replies.id |
+| user_id | bigint | FK → users.id |
+| path | varchar(255) | |
+| mime | varchar(50) | |
+| size | integer | byte |
+| width | integer, NULL | piksel |
+| height | integer, NULL | piksel |
+| created_at, updated_at | timestamp | |
+
+Foto bukti lapangan (S4.7-B): disk privat `local` (`ticket-attachments/{tenant}/{ticket}/`), dibuka lewat rute yang memeriksa akses ke tiket. JPEG/PNG/WebP, maks. 4 per simpan dan 3 MB per foto setelah dikompres di ponsel.
 
 **gamas**
 

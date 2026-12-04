@@ -2,7 +2,9 @@
 @use('App\Modules\Core\Rbac\SystemRole')
 @php
     $user = auth()->user();
-    $visible = fn (array $item): bool => $item['permissions'] === [] || $user->canAny($item['permissions']);
+    $fieldOnly = app(\App\Modules\Core\Services\UserDirectory::class)->isTechnician($user);
+    $visible = fn (array $item): bool => ($item['permissions'] === [] || $user->canAny($item['permissions']))
+        && (! $fieldOnly || in_array($item['active'], config('admin-menu.technician_routes'), true));
     $mainMenu = array_filter(config('admin-menu.main'), $visible);
     $bottomMenu = array_filter(config('admin-menu.bottom'), $visible);
     $roleLabel = $user->roles
@@ -13,7 +15,7 @@
     <a href="#isp-main" class="sr-only sr-only-focusable isp-skip-link">Lewati ke konten</a>
 
     <aside class="isp-sidebar" id="isp-sidebar" aria-label="Navigasi">
-        <a href="{{ route('dashboard') }}" class="isp-sidebar__brand">
+        <a href="{{ route($fieldOnly ? 'teknisi.index' : 'dashboard') }}" class="isp-sidebar__brand">
             <span class="isp-sidebar__mark"><x-isp.icon name="lan" /></span>
             <span>
                 <span class="isp-sidebar__name">ISP Core</span>
@@ -51,11 +53,13 @@
                 <span class="sr-only">Buka menu</span>
             </button>
 
+            @unless ($fieldOnly)
             <form class="isp-search" role="search" action="{{ route('search') }}" method="GET">
                 <label for="isp-search-input" class="sr-only">Cari</label>
                 <x-isp.icon name="search" />
                 <input type="search" id="isp-search-input" name="q" class="form-control" placeholder="Cari invoice, pelanggan, ASN…" value="{{ request()->routeIs('search') ? request('q') : '' }}">
             </form>
+            @endunless
 
             <div class="dropdown ml-auto">
                 <button type="button" class="isp-profile" id="isp-profile-menu" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">

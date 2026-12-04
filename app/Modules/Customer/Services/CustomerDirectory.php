@@ -214,6 +214,79 @@ class CustomerDirectory
     }
 
     /**
+     * Card lines of the field taskboard (S4.7) for the visible customers
+     * among the ids: contact, address, and the package of their first
+     * internet service.
+     *
+     * @param  list<int>  $customerIds
+     * @return array<int, array{name: string, code: string, phone: ?string, address: ?string, packageId: ?int}>
+     */
+    public function fieldSummaries(array $customerIds): array
+    {
+        if ($customerIds === []) {
+            return [];
+        }
+
+        $packages = InternetService::query()
+            ->whereIn('customer_id', array_values(array_unique($customerIds)))
+            ->orderBy('id')
+            ->get(['customer_id', 'billing_package_id'])
+            ->unique('customer_id')
+            ->pluck('billing_package_id', 'customer_id');
+
+        return Customer::query()
+            ->whereIn('id', array_values(array_unique($customerIds)))
+            ->get(['id', 'name', 'code', 'phone', 'address'])
+            ->mapWithKeys(fn (Customer $customer): array => [$customer->id => [
+                'name' => $customer->name, 'code' => $customer->code, 'phone' => $customer->phone, 'address' => $customer->address,
+                'packageId' => isset($packages[$customer->id]) ? (int) $packages[$customer->id] : null,
+            ]])
+            ->all();
+    }
+
+    /**
+     * What a technician needs at the customer's door (S4.7): contact,
+     * address, and the internet services. Null when the customer is not
+     * visible to the user.
+     *
+     * @return array{name: string, code: string, phone: ?string, address: ?string, status: CustomerStatus, areaId: int, services: list<array{id: int, code: ?string, username: string, staticIp: ?string, status: CustomerStatus, packageId: int, routerId: int, profileId: int}>}|null
+     */
+    public function fieldCard(int $customerId): ?array
+    {
+        $customer = Customer::query()->find($customerId, ['id', 'name', 'code', 'phone', 'address', 'status', 'area_id']);
+
+        if ($customer === null) {
+            return null;
+        }
+
+        $services = InternetService::query()
+            ->where('customer_id', $customer->id)
+            ->orderBy('id')
+            ->get(['id', 'code', 'username', 'static_ip', 'status', 'billing_package_id', 'router_id', 'profile_id'])
+            ->map(fn (InternetService $service): array => [
+                'id' => $service->id,
+                'code' => $service->code,
+                'username' => $service->username,
+                'staticIp' => $service->static_ip,
+                'status' => CustomerStatus::from($service->status),
+                'packageId' => (int) $service->billing_package_id,
+                'routerId' => (int) $service->router_id,
+                'profileId' => (int) $service->profile_id,
+            ])
+            ->all();
+
+        return [
+            'name' => $customer->name,
+            'code' => $customer->code,
+            'phone' => $customer->phone,
+            'address' => $customer->address,
+            'status' => CustomerStatus::from($customer->status),
+            'areaId' => (int) $customer->area_id,
+            'services' => $services,
+        ];
+    }
+
+    /**
      * Visible customers for a picker: name and code, by name.
      *
      * @return array<int, string> customer id => "Name (CODE)"
