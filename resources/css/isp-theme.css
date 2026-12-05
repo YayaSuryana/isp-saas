@@ -2237,6 +2237,32 @@ label {
     display: inline-flex;
 }
 
+/*
+ * "Ingat saya" on sign-in pages: the whole label row is a 44 px tap target
+ * with the box centred on it (from PR #1).
+ */
+.isp-auth__card .custom-control {
+    min-height: 2.75rem;
+}
+
+.isp-auth__card .custom-control-label {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    cursor: pointer;
+}
+
+.isp-auth__card .custom-control-label::before,
+.isp-auth__card .custom-control-label::after {
+    top: calc((2.75rem - 1rem) / 2);
+}
+
+.isp-auth__card .custom-control-input:disabled ~ .custom-control-label,
+.isp-auth__card .form-control:disabled,
+.isp-auth__card .btn:disabled:not([aria-busy="true"]) {
+    cursor: not-allowed;
+}
+
 .btn[aria-busy="true"] {
     cursor: progress;
 }
