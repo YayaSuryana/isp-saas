@@ -1987,14 +1987,28 @@ label {
     color: var(--isp-text-muted);
 }
 
-/* Login page */
+/*
+ * Sign-in pages (x-layouts.guest). From 992 px a dark ink panel beside the
+ * form names who signs in where; the ink colour is the template's text
+ * colour, so the panel reads as the product's own and lets the orange mark
+ * and the one orange link carry the accent. Below 992 px only the form.
+ */
 .isp-auth {
+    display: grid;
+    grid-template-columns: 1fr;
+    min-height: 100vh;
+    background-color: var(--isp-body-bg);
+}
+
+.isp-auth__intro {
+    display: none;
+}
+
+.isp-auth__main {
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 100vh;
     padding: 1.5rem 1rem;
-    background-color: var(--isp-body-bg);
 }
 
 .isp-auth__card {
@@ -2024,17 +2038,207 @@ label {
     color: var(--isp-text-muted);
 }
 
-/* Link under the login form (customer password reset). */
-.isp-auth__aside {
+.isp-auth__alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.625rem;
+    font-weight: 500;
+}
+
+.isp-auth__alert .isp-icon {
+    margin-top: 0.0625rem;
+    font-size: 1.125rem;
+}
+
+/* Links under the form (customer password reset, technician sign-in). */
+.isp-auth__aside,
+.isp-auth__links {
     margin: 1.5rem 0 0;
     font-size: 0.875rem;
     text-align: center;
 }
 
-.isp-auth__aside a {
+.isp-auth__links {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 1rem;
+    border-top: 1px solid var(--isp-border);
+}
+
+.isp-auth__aside a,
+.isp-auth__links a {
     display: inline-block;
     padding: 0.625rem 0;
     font-weight: 600;
+}
+
+@media (min-width: 992px) {
+    .isp-auth {
+        grid-template-columns: minmax(24rem, 36rem) 1fr;
+    }
+
+    .isp-auth__intro {
+        display: flex;
+        flex-direction: column;
+        gap: 3rem;
+        padding: 2.5rem 3rem 3rem;
+        color: #fff;
+        background-color: var(--isp-text);
+    }
+
+    .isp-auth__intro-brand {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .isp-auth__intro-name {
+        font-size: 1.25rem;
+        font-weight: 600;
+    }
+
+    .isp-auth__intro-body {
+        margin-top: auto;
+        margin-bottom: auto;
+    }
+
+    .isp-auth__intro-title {
+        max-width: 26rem;
+        margin-bottom: 2.5rem;
+        font-size: 2rem;
+        font-weight: 700;
+        line-height: 1.2;
+        color: #fff;
+    }
+
+    .isp-auth__roles {
+        display: grid;
+        gap: 1.5rem;
+        margin: 0;
+        padding: 1.5rem 0 0;
+        list-style: none;
+        border-top: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .isp-auth__role {
+        display: flex;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+
+    .isp-auth__role-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.5rem;
+        height: 2.5rem;
+        color: var(--isp-primary);
+        background-color: rgba(255, 255, 255, 0.08);
+        border-radius: var(--isp-radius);
+        flex-shrink: 0;
+    }
+
+    .isp-auth__role-icon .isp-icon {
+        font-size: 1.25rem;
+    }
+
+    .isp-auth__role-name {
+        display: block;
+        font-weight: 600;
+    }
+
+    /* 0.74 white on #080c1a is about 10:1. */
+    .isp-auth__role-text {
+        display: block;
+        font-size: 0.875rem;
+        color: rgba(255, 255, 255, 0.74);
+    }
+
+    /* #ff7214 on #080c1a is about 7:1, so the bright orange can carry text here. */
+    .isp-auth__role-text a {
+        font-weight: 600;
+        color: var(--isp-primary);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    .isp-auth__role-text a:hover {
+        color: #fff;
+    }
+
+    .isp-auth__role-text a:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 2px;
+        border-radius: 2px;
+    }
+
+    .isp-auth__main {
+        padding: 2.5rem;
+    }
+
+    /* The panel already shows the brand and the technician route. */
+    .isp-auth__brand,
+    .isp-auth__links .isp-auth__link-mobile {
+        display: none;
+    }
+}
+
+/* Password field with a show/hide button (data-isp-password-toggle). */
+.isp-password {
+    position: relative;
+}
+
+.isp-password .form-control {
+    padding-right: 3rem;
+    background-image: none;
+}
+
+.isp-password__toggle {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    color: var(--isp-text-muted);
+    background: transparent;
+    border: 0;
+    border-radius: var(--isp-radius);
+    cursor: pointer;
+}
+
+.isp-password__toggle:hover {
+    color: var(--isp-text);
+}
+
+.isp-password__toggle:active {
+    color: var(--isp-primary-strong);
+}
+
+.isp-password__toggle:focus-visible {
+    outline: 0;
+    box-shadow: var(--isp-focus-ring);
+}
+
+.isp-password__toggle .isp-icon {
+    font-size: 1.25rem;
+}
+
+.isp-password__toggle .isp-password__hide,
+.isp-password__toggle[aria-pressed="true"] .isp-password__show {
+    display: none;
+}
+
+.isp-password__toggle[aria-pressed="true"] .isp-password__hide {
+    display: inline-flex;
+}
+
+.btn[aria-busy="true"] {
+    cursor: progress;
 }
 
 @media (max-width: 575.98px) {
