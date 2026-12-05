@@ -51,4 +51,4 @@ Tes memakai database `isp_saas_test` (diatur di `phpunit.xml`).
 
 ## Dokumen
 
-Lingkup ada di `docs/scope.md`, keputusan di `docs/decisions.md`, skema di `docs/schema.md`, dan status pekerjaan di `PROGRESS.md`.
+Lingkup ada di `docs/scope.md`, keputusan di `docs/decisions.md`, dan skema di `docs/schema.md`.
