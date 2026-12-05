@@ -218,3 +218,60 @@ if (exportPoll) {
 
     setTimeout(check, 3000);
 }
+
+/**
+ * Sign-in forms. A password field with data-isp-password-toggle gets a
+ * show/hide button (hidden until this script runs, so no dead control
+ * without JavaScript). A form with data-isp-busy-form disables its submit
+ * button and shows data-busy-label once sent, so a slow sign-in is not
+ * pressed twice; returning with the Back button restores it.
+ */
+document.querySelectorAll('[data-isp-password-toggle]').forEach((button) => {
+    const input = document.getElementById(button.dataset.ispPasswordToggle);
+
+    if (!input) {
+        return;
+    }
+
+    button.hidden = false;
+    button.addEventListener('click', () => {
+        const show = input.type === 'password';
+
+        input.type = show ? 'text' : 'password';
+        button.setAttribute('aria-pressed', String(show));
+        button.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
+    });
+});
+
+document.querySelectorAll('form[data-isp-busy-form]').forEach((form) => {
+    const submit = form.querySelector('[type="submit"][data-busy-label]');
+
+    if (!submit) {
+        return;
+    }
+
+    const idleLabel = submit.textContent;
+
+    const setBusy = (busy) => {
+        submit.disabled = busy;
+        submit.setAttribute('aria-busy', String(busy));
+        submit.textContent = busy ? submit.dataset.busyLabel : idleLabel;
+    };
+
+    form.addEventListener('submit', () => {
+        form.querySelectorAll('[data-isp-password-toggle]').forEach((button) => {
+            const input = document.getElementById(button.dataset.ispPasswordToggle);
+
+            if (input) {
+                input.type = 'password';
+            }
+        });
+        setBusy(true);
+    });
+
+    window.addEventListener('pageshow', (event) => {
+        if (event.persisted) {
+            setBusy(false);
+        }
+    });
+});
