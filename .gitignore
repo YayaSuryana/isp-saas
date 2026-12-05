@@ -30,3 +30,16 @@ Thumbs.db
 # Sertifikat TLS lokal untuk Nginx
 /docker/nginx/certs/*
 !/docker/nginx/certs/.gitkeep
+
+# Berkas asisten AI dan bahan kerja internal (tetap ada di lokal, tidak di-push)
+/.ai/
+/.claude/
+/.mcp.json
+/boost.json
+/AGENTS.md
+/CLAUDE.md
+/BACKLOG.md
+/PROGRESS.md
+/template.html
+/docs/_sumber/
+/docs/ui/
