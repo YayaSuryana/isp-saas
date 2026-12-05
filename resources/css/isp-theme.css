@@ -1998,30 +1998,123 @@ label {
 }
 
 .isp-auth__card {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
     width: 100%;
-    max-width: 28rem;
-    padding: 2.5rem;
+    max-width: 58rem;
+    padding: 0;
     background-color: var(--isp-surface);
     border: 1px solid var(--isp-border);
     border-radius: var(--isp-radius-xl);
     box-shadow: var(--isp-shadow-sm);
 }
 
+.isp-auth__intro {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    padding: clamp(2rem, 4vw, 3rem);
+    background-color: var(--isp-primary-soft);
+    border-radius: var(--isp-radius-xl) 0 0 var(--isp-radius-xl);
+}
+
+.isp-auth__form {
+    min-width: 0;
+    padding: clamp(2rem, 4vw, 3rem);
+}
+
+.isp-auth__form label,
+.isp-auth__form button,
+.isp-auth__aside a {
+    cursor: pointer;
+}
+
+.isp-auth__form button:disabled,
+.isp-auth__form .custom-control-input:disabled ~ .custom-control-label,
+.isp-auth__form .form-control:disabled {
+    cursor: not-allowed;
+}
+
+.isp-auth__form label:hover {
+    color: var(--isp-primary-strong);
+}
+
+.isp-auth__form label:active {
+    color: var(--isp-primary-strong-hover);
+}
+
+.isp-auth__form .form-control:hover:not(:focus):not(:disabled) {
+    border-color: var(--isp-primary-strong);
+}
+
+.isp-auth__form .form-control:active:not(:disabled) {
+    background-color: var(--isp-primary-soft);
+    border-color: var(--isp-primary-strong);
+}
+
+.isp-auth__aside a:active {
+    color: var(--isp-primary-strong-hover);
+}
+
+.isp-auth__form .custom-control {
+    min-height: 2.75rem;
+}
+
+.isp-auth__form .custom-control-label {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 2.75rem;
+    padding-right: 0.5rem;
+    border-radius: var(--isp-radius-sm);
+    cursor: pointer;
+}
+
+.isp-auth__form .custom-control-label::before,
+.isp-auth__form .custom-control-label::after {
+    top: calc((2.75rem - 1rem) / 2);
+}
+
+.isp-auth__form .custom-control-label:hover {
+    background-color: var(--isp-muted);
+}
+
+.isp-auth__form .custom-control-label:active {
+    background-color: var(--isp-primary-soft);
+}
+
+.isp-auth__form .custom-control-input:disabled ~ .custom-control-label {
+    color: var(--isp-text-muted);
+    background-color: transparent;
+}
+
+.isp-auth__form .form-control:focus {
+    box-shadow: var(--isp-focus-ring);
+}
+
 .isp-auth__brand {
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    margin-bottom: 2rem;
+    margin-bottom: 2.5rem;
+}
+
+.isp-auth__brand .isp-sidebar__mark {
+    background-color: var(--isp-primary-strong);
 }
 
 .isp-auth__title {
-    margin-bottom: 0.25rem;
-    font-size: 1.75rem;
+    margin-bottom: 0.75rem;
+    font-size: clamp(1.75rem, 3vw, 2.25rem);
+    line-height: 1.15;
 }
 
 .isp-auth__lead {
-    margin-bottom: 1.75rem;
-    color: var(--isp-text-muted);
+    max-width: 28rem;
+    margin-bottom: 0;
+    color: var(--isp-text);
+    line-height: 1.6;
 }
 
 /* Link under the login form (customer password reset). */
@@ -2035,6 +2128,26 @@ label {
     display: inline-block;
     padding: 0.625rem 0;
     font-weight: 600;
+}
+
+@media (max-width: 767.98px) {
+    .isp-auth__card {
+        grid-template-columns: minmax(0, 1fr);
+        max-width: 32rem;
+    }
+
+    .isp-auth__intro {
+        padding: 2rem;
+        border-radius: var(--isp-radius-xl) var(--isp-radius-xl) 0 0;
+    }
+
+    .isp-auth__brand {
+        margin-bottom: 1.75rem;
+    }
+
+    .isp-auth__form {
+        padding: 2rem;
+    }
 }
 
 @media (max-width: 575.98px) {
@@ -2077,8 +2190,9 @@ label {
         width: 100%;
     }
 
-    .isp-auth__card {
-        padding: 1.75rem 1.25rem;
+    .isp-auth__intro,
+    .isp-auth__form {
+        padding: 1.5rem;
     }
 }
 
